@@ -10,6 +10,7 @@ using TgcViewer.Utils.Modifiers;
 using TgcViewer.Utils.TgcSceneLoader;
 using TgcViewer.Utils.Interpolation;
 using TgcViewer.Utils;
+using TgcViewer.Utils.Shaders;
 
 namespace Examples.PostProcess
 {
@@ -26,6 +27,7 @@ namespace Examples.PostProcess
     /// esta imagen generada antes.
     /// De esta forma se pueden hacer diversos efectos 2D con pixels shaders sobre la imagen final.
     /// En este caso, la imagen final se borronea (blurring) promediando muestras de texels vecinos.
+    /// No es un blur real sino que es un Box filter. Para obtener un blur mas real ver ejemplo "PostProcess/EfectoGaussianBlur"
     /// 
     /// Autor: Matías Leone, Leandro Barbagallo
     /// 
@@ -88,14 +90,8 @@ namespace Examples.PostProcess
 
 
             //Cargar shader con efectos de Post-Procesado
-            string compilationErrors;
-            effect = Effect.FromFile(GuiController.Instance.D3dDevice,
-                GuiController.Instance.ExamplesMediaDir + "Shaders\\PostProcess.fx",
-                null, null, ShaderFlags.None, null, out compilationErrors);
-            if (effect == null)
-            {
-                throw new Exception("Error al cargar shader. Errores: " + compilationErrors);
-            }
+            effect = TgcShaders.loadEffect(GuiController.Instance.ExamplesMediaDir + "Shaders\\PostProcess.fx");
+
             //Configurar Technique dentro del shader
             effect.Technique = "BlurTechnique";
 
