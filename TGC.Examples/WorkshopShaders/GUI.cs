@@ -376,13 +376,13 @@ namespace TGC.Examples.WorkshopShaders
 
             // Hardcodeado escala dinamica
 
-            if (input.keyPressed(Microsoft.DirectX.DirectInput.Key.F2))
+            if (input.keyPressed(SharpDX.DirectInput.Key.F2))
             {
                 ex /= 1.1f;
                 ey = ex;
             }
             else
-                if (input.keyPressed(Microsoft.DirectX.DirectInput.Key.F3))
+                if (input.keyPressed(SharpDX.DirectInput.Key.F3))
             {
                 ex *= 1.1f;
                 ey = ex;

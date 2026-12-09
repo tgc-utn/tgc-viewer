@@ -1,4 +1,4 @@
-﻿using Microsoft.DirectX.DirectInput;
+﻿using SharpDX.DirectInput;
 using System.Windows.Forms;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;

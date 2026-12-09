@@ -1,4 +1,4 @@
-using Microsoft.DirectX.DirectInput;
+using SharpDX.DirectInput;
 using System;
 using System.Drawing;
 using System.Windows.Forms;
@@ -28,11 +28,13 @@ namespace TGC.Core.Input
         private bool[] currentMouseButtonsState;
         private TGCVector2[] historyBuffer;
 
+        private DirectInput directInput;
+
         //Keyboard
-        private Device keyboardDevice;
+        private Keyboard keyboardDevice;
 
         //Mouse
-        private Device mouseDevice;
+        private Mouse mouseDevice;
 
         private int mouseIndex;
         private bool mouseInside;
@@ -50,16 +52,18 @@ namespace TGC.Core.Input
         {
             this.panel3d = panel3d;
 
+            directInput = new DirectInput();
+
             //keyboard
-            keyboardDevice = new Device(SystemGuid.Keyboard);
-            keyboardDevice.SetCooperativeLevel(guiControl,
-                CooperativeLevelFlags.Background | CooperativeLevelFlags.NonExclusive);
+            keyboardDevice = new Keyboard(directInput);
+            keyboardDevice.SetCooperativeLevel(guiControl.Handle,
+                CooperativeLevel.Background | CooperativeLevel.NonExclusive);
             keyboardDevice.Acquire();
 
             //mouse
-            mouseDevice = new Device(SystemGuid.Mouse);
-            mouseDevice.SetCooperativeLevel(guiControl,
-                CooperativeLevelFlags.Background | CooperativeLevelFlags.NonExclusive);
+            mouseDevice = new Mouse(directInput);
+            mouseDevice.SetCooperativeLevel(guiControl.Handle,
+                CooperativeLevel.Background | CooperativeLevel.NonExclusive);
             mouseDevice.Acquire();
             mouseIndex = 0;
             EnableMouseSmooth = true;
@@ -114,6 +118,8 @@ namespace TGC.Core.Input
 
             mouseDevice.Unacquire();
             mouseDevice.Dispose();
+
+            directInput.Dispose();
         }
 
         public void update()
@@ -162,7 +168,7 @@ namespace TGC.Core.Input
 
         internal void updateKeyboard()
         {
-            var state = keyboardDevice.GetCurrentKeyboardState();
+            var state = keyboardDevice.GetCurrentState();
 
             //Hacer copia del estado actual
             Array.Copy(currentkeyboardState, previouskeyboardState, currentkeyboardState.Length);
@@ -171,25 +177,25 @@ namespace TGC.Core.Input
             for (var i = 0; i < currentkeyboardState.Length; i++)
             {
                 var k = (Key)(i + 1);
-                currentkeyboardState[i] = state[k];
+                currentkeyboardState[i] = state.IsPressed(k);
             }
         }
 
         internal void updateMouse()
         {
-            var mouseState = mouseDevice.CurrentMouseState;
+            var mouseState = mouseDevice.GetCurrentState();
 
             //Hacer copia del estado actual
             Array.Copy(currentMouseButtonsState, previousMouseButtonsState, currentMouseButtonsState.Length);
 
             //Actualizar estado de cada boton
-            var mouseStateButtons = mouseState.GetMouseButtons();
+            var mouseStateButtons = mouseState.Buttons;
             currentMouseButtonsState[(int)MouseButtons.BUTTON_LEFT] =
-                mouseStateButtons[(int)MouseButtons.BUTTON_LEFT] != 0;
+                mouseStateButtons[(int)MouseButtons.BUTTON_LEFT];
             currentMouseButtonsState[(int)MouseButtons.BUTTON_MIDDLE] =
-                mouseStateButtons[(int)MouseButtons.BUTTON_MIDDLE] != 0;
+                mouseStateButtons[(int)MouseButtons.BUTTON_MIDDLE];
             currentMouseButtonsState[(int)MouseButtons.BUTTON_RIGHT] =
-                mouseStateButtons[(int)MouseButtons.BUTTON_RIGHT] != 0;
+                mouseStateButtons[(int)MouseButtons.BUTTON_RIGHT];
 
             //Mouse X, Y relative
             if (EnableMouseSmooth)

@@ -1,5 +1,5 @@
 using Microsoft.DirectX.Direct3D;
-using Microsoft.DirectX.DirectInput;
+using SharpDX.DirectInput;
 using System.Drawing;
 using System.Windows.Forms;
 using TGC.Core.BoundingVolumes;
