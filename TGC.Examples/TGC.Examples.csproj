@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <PackageReference Include="BulletSharp" Version="0.11.1" />
+    <PackageReference Include="SharpDX" Version="4.2.0" />
+    <PackageReference Include="SharpDX.XAudio2" Version="4.2.0" />
   </ItemGroup>
 
   <!-- Managed DirectX viene con el DirectX End-User Runtime porque no esta en NuGet -->
@@ -35,10 +37,6 @@
     </Reference>
     <Reference Include="Microsoft.DirectX.DirectInput">
       <HintPath>$(WINDIR)\Microsoft.NET\DirectX for Managed Code\1.0.2902.0\Microsoft.DirectX.DirectInput.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Microsoft.DirectX.DirectSound">
-      <HintPath>$(WINDIR)\Microsoft.NET\DirectX for Managed Code\1.0.2902.0\Microsoft.DirectX.DirectSound.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Microsoft.VisualC" />
