@@ -1,5 +1,5 @@
 using System;
-using Microsoft.DirectX.DirectSound;
+using SharpDX.XAudio2;
 
 namespace TGC.Core.Sound
 {
@@ -8,20 +8,22 @@ namespace TGC.Core.Sound
     /// </summary>
     public class TGCStaticSound : IDisposable
     {
+        private WaveVoice wave;
+
         /// <summary>
-        ///     Buffer con la informacion del sonido cargado
+        ///     Voz de XAudio2 que reproduce el sonido cargado
         /// </summary>
-        public SecondaryBuffer SoundBuffer { get; private set; }
+        public SourceVoice Voice => wave?.Voice;
 
         /// <summary>
         ///     Liberar recursos del sonido
         /// </summary>
         public void Dispose()
         {
-            if (SoundBuffer != null && !SoundBuffer.Disposed)
+            if (wave != null)
             {
-                SoundBuffer.Dispose();
-                SoundBuffer = null;
+                wave.Dispose();
+                wave = null;
             }
         }
 
@@ -29,24 +31,18 @@ namespace TGC.Core.Sound
         ///     Carga un archivo WAV de audio, indicando el volumen del mismo
         /// </summary>
         /// <param name="soundPath">Path del archivo WAV</param>
-        /// <param name="volume">Volumen del mismo</param>
-        public void LoadSound(string soundPath, int volume, Device device)
+        /// <param name="volume">Volumen del mismo, en centésimas de decibel: 0 es el original y -10000 es silencio</param>
+        public void LoadSound(string soundPath, int volume, XAudio2 device)
         {
             try
             {
                 Dispose();
 
-                var bufferDescription = new BufferDescription();
-                if (volume != -1)
-                {
-                    bufferDescription.ControlVolume = true;
-                }
-
-                SoundBuffer = new SecondaryBuffer(soundPath, bufferDescription, device);
+                wave = new WaveVoice(device, soundPath);
 
                 if (volume != -1)
                 {
-                    SoundBuffer.Volume = volume;
+                    wave.SetVolume(volume);
                 }
             }
             catch (Exception ex)
@@ -59,7 +55,7 @@ namespace TGC.Core.Sound
         ///     Carga un archivo WAV de audio, con el volumen default del mismo
         /// </summary>
         /// <param name="soundPath">Path del archivo WAV</param>
-        public void LoadSound(string soundPath, Device device)
+        public void LoadSound(string soundPath, XAudio2 device)
         {
             LoadSound(soundPath, -1, device);
         }
@@ -71,7 +67,7 @@ namespace TGC.Core.Sound
         /// <param name="playLoop">TRUE para reproducir en loop</param>
         public void Play(bool playLoop)
         {
-            SoundBuffer.Play(0, playLoop ? BufferPlayFlags.Looping : BufferPlayFlags.Default);
+            wave.Play(playLoop);
         }
 
         /// <summary>
@@ -90,7 +86,7 @@ namespace TGC.Core.Sound
         /// </summary>
         public void Stop()
         {
-            SoundBuffer.Stop();
+            wave.Stop();
         }
     }
 }
