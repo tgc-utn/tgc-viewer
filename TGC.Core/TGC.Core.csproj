@@ -66,11 +66,13 @@
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\..\..\..\..\..\Windows\Microsoft.NET\DirectX for Managed Code\1.0.2902.0\Microsoft.DirectX.DirectInput.dll</HintPath>
     </Reference>
-    <Reference Include="Microsoft.DirectX.DirectSound, Version=1.0.2902.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\..\..\..\..\Windows\Microsoft.NET\DirectX for Managed Code\1.0.2902.0\Microsoft.DirectX.DirectSound.dll</HintPath>
-    </Reference>
     <Reference Include="Microsoft.VisualC" />
+    <Reference Include="SharpDX, Version=4.2.0.0, Culture=neutral, PublicKeyToken=b4dcf0f35e5521f1, processorArchitecture=MSIL">
+      <HintPath>..\packages\SharpDX.4.2.0\lib\net45\SharpDX.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpDX.XAudio2, Version=4.2.0.0, Culture=neutral, PublicKeyToken=b4dcf0f35e5521f1, processorArchitecture=MSIL">
+      <HintPath>..\packages\SharpDX.XAudio2.4.2.0\lib\net45\SharpDX.XAudio2.dll</HintPath>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.IO.Compression" />
@@ -173,10 +175,13 @@
     <Compile Include="SkeletalAnimation\TgcSkeletalMeshData.cs" />
     <Compile Include="SkeletalAnimation\TgcSkeletalParser.cs" />
     <Compile Include="SkeletalAnimation\TgcSkeletalVertexWeight.cs" />
+    <Compile Include="Sound\AcmConverter.cs" />
     <Compile Include="Sound\TGC3DSound.cs" />
     <Compile Include="Sound\TGCDirectSound.cs" />
     <Compile Include="Sound\TGCMP3Player.cs" />
     <Compile Include="Sound\TGCStaticSound.cs" />
+    <Compile Include="Sound\WaveLoader.cs" />
+    <Compile Include="Sound\WaveVoice.cs" />
     <Compile Include="Terrain\TGCSimpleTerrain.cs" />
     <Compile Include="Terrain\TGCSkyBox.cs" />
     <Compile Include="Textures\TexturesManager.cs" />

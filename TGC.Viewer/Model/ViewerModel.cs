@@ -232,6 +232,7 @@ namespace TGC.Viewer.Model
             StopCurrentExample();
 
             //Liberar Device al finalizar la aplicacion
+            DirectSound.Dispose();
             D3DDevice.Instance.Dispose();
             TexturesPool.Instance.ClearAll();
         }
