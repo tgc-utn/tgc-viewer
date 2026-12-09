@@ -1,4 +1,4 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using TGC.Core.Direct3D;
 
 namespace TGC.Core.Textures
@@ -46,7 +46,7 @@ namespace TGC.Core.Textures
         /// <param name="texture">Textura a aplicar</param>
         public void shaderSet(Effect effect, string parameterName, TGCTexture texture)
         {
-            effect.SetValue(parameterName, texture.D3DTexture);
+            effect.SetTexture(parameterName, texture.D3DTexture);
         }
 
         /// <summary>

@@ -1,6 +1,7 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using Font = System.Drawing.Font;
 
@@ -41,7 +42,7 @@ namespace TGC.Core.Text
         /// <summary>
         ///     Fuente de Direct3D para la letra del texto
         /// </summary>
-        public Microsoft.DirectX.Direct3D.Font D3dFont { get; private set; }
+        public SharpDX.Direct3D9.Font D3dFont { get; private set; }
 
         /// <summary>
         ///     Color del texto
@@ -75,7 +76,7 @@ namespace TGC.Core.Text
         ///     Formato de renderizado del texto.
         ///     Si se cambia a mano el formato, no se respeta la alineacion del texto que se haya configurado.
         /// </summary>
-        public DrawTextFormat Format { get; set; }
+        public FontDrawFlags Format { get; set; }
 
         /// <summary>
         ///     Alineación del texto
@@ -104,33 +105,33 @@ namespace TGC.Core.Text
         /// <param name="font">Fuente del sistema</param>
         public void changeFont(Font font)
         {
-            if (D3dFont != null && !D3dFont.Disposed)
+            if (D3dFont != null && !D3dFont.IsDisposed)
                 D3dFont.Dispose();
-            D3dFont = new Microsoft.DirectX.Direct3D.Font(D3DDevice.Instance.Device, font);
+            D3dFont = D3DExtensions.CreateFont(D3DDevice.Instance.Device, font);
         }
 
         /// <summary>
-        ///     Cambiar TextAlign y configurar DrawTextFormat
+        ///     Cambiar TextAlign y configurar FontDrawFlags
         /// </summary>
         private void changeTextAlign(TextAlign align)
         {
             this.align = align;
-            var fAlign = DrawTextFormat.None;
+            var fAlign = default(FontDrawFlags);
             switch (align)
             {
                 case TextAlign.LEFT:
-                    fAlign = DrawTextFormat.Left;
+                    fAlign = FontDrawFlags.Left;
                     break;
 
                 case TextAlign.RIGHT:
-                    fAlign = DrawTextFormat.Right;
+                    fAlign = FontDrawFlags.Right;
                     break;
 
                 case TextAlign.CENTER:
-                    fAlign = DrawTextFormat.Center;
+                    fAlign = FontDrawFlags.Center;
                     break;
             }
-            Format = DrawTextFormat.NoClip | DrawTextFormat.ExpandTabs | DrawTextFormat.WordBreak | fAlign;
+            Format = FontDrawFlags.NoClip | FontDrawFlags.ExpandTabs | FontDrawFlags.WordBreak | fAlign;
         }
 
         /// <summary>

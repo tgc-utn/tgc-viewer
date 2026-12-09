@@ -7,6 +7,7 @@ using TGC.Core.Textures;
 using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
+using SharpDX.Direct3D9;
 
 namespace TGC.Examples.Transformations.SistemaSolar
 {
@@ -96,7 +97,7 @@ namespace TGC.Examples.Transformations.SistemaSolar
             moonOrbitRotation += MOON_ORBIT_SPEED * ElapsedTime;
 
             //Limpiamos todas las transformaciones con la TGCMatrix identidad
-            D3DDevice.Instance.Device.Transform.World = TGCMatrix.Identity.ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.World, TGCMatrix.Identity.ToMatrix());
         }
 
         public override void Render()

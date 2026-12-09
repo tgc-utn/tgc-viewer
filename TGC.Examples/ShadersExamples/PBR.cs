@@ -1,4 +1,4 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -222,7 +222,7 @@ namespace TGC.Examples.ShadersExamples
         private void OnTextureChange(object sender, EventArgs e)
         {
             var modifier = (TGCTextureAutoUpdateModifier)sender;
-            effect.SetValue(modifier.Name, modifier.Texture.D3DTexture);
+            effect.SetTexture(modifier.Name, modifier.Texture.D3DTexture);
         }
 
         private void InitializeMaterials()

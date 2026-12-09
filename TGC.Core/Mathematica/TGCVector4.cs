@@ -1,6 +1,8 @@
-﻿using Microsoft.DirectX;
+﻿using SharpDX;
 using System;
 using System.Drawing;
+using Color = System.Drawing.Color;
+using Point = System.Drawing.Point;
 
 namespace TGC.Core.Mathematica
 {
@@ -86,7 +88,7 @@ namespace TGC.Core.Mathematica
         /// <param name="source">source</param>
         public void Add(TGCVector4 source)
         {
-            this.dxVector4.Add(source.ToVector4());
+            this.dxVector4 += source.ToVector4();
         }
 
         /// <summary>
@@ -334,7 +336,7 @@ namespace TGC.Core.Mathematica
 		/// <returns>Value that is true if the objects are the same, or false if they are different.</returns>
 		public static bool operator ==(TGCVector4 left, TGCVector4 right)
         {
-            return left.ToVector4() == right.ToVector4();
+            return left.X == right.X && left.Y == right.Y && left.Z == right.Z && left.W == right.W;
         }
 
         /// <summary>
@@ -345,7 +347,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Value that is true if the objects are different, or false if they are the same.</returns>
         public static bool operator !=(TGCVector4 left, TGCVector4 right)
         {
-            return left.ToVector4() != right.ToVector4();
+            return !(left == right);
         }
 
         /// <summary>

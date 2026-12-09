@@ -1,4 +1,4 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -224,9 +224,9 @@ namespace TGC.Core.Particle
                 TexturesManager.Instance.clear(1);
                 TexturesManager.Instance.set(0, texture);
                 D3DDevice.Instance.Device.Material = D3DDevice.DEFAULT_MATERIAL;
-                D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = true;
-                D3DDevice.Instance.Device.RenderState.ZBufferWriteEnable = false;
-                D3DDevice.Instance.Device.Transform.World = TGCMatrix.Identity.ToMatrix();
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, true);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.ZWriteEnable, false);
+                D3DDevice.Instance.Device.SetTransform(TransformState.World, TGCMatrix.Identity.ToMatrix());
 
                 // Va recorriendo la lista de particulas vivas,
                 // actualizando el tiempo de vida restante, y dibujando.
@@ -254,8 +254,8 @@ namespace TGC.Core.Particle
                 }
 
                 //Restaurar valores de RenderState
-                D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = false;
-                D3DDevice.Instance.Device.RenderState.ZBufferWriteEnable = true;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, false);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.ZWriteEnable, true);
             }
         }
 
@@ -337,18 +337,18 @@ namespace TGC.Core.Particle
             p.Color = Color.FromArgb(alphaComp, origColor.R, origColor.G, origColor.B).ToArgb();
 
             //Render con Moduliacion de color Alpha
-            var color = D3DDevice.Instance.Device.RenderState.TextureFactor;
+            var color = (D3DDevice.Instance.Device.GetRenderState(RenderState.TextureFactor));
 
-            D3DDevice.Instance.Device.RenderState.TextureFactor = p.Color;
-            D3DDevice.Instance.Device.TextureState[0].AlphaOperation = TextureOperation.Modulate;
-            D3DDevice.Instance.Device.TextureState[0].AlphaArgument1 = TextureArgument.TextureColor;
-            D3DDevice.Instance.Device.TextureState[0].AlphaArgument2 = TextureArgument.TFactor;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.TextureFactor, p.Color);
+            D3DDevice.Instance.Device.SetTextureStageState(0, TextureStage.AlphaOperation, TextureOperation.Modulate);
+            D3DDevice.Instance.Device.SetTextureStageState(0, TextureStage.AlphaArg1, TextureArgument.Texture);
+            D3DDevice.Instance.Device.SetTextureStageState(0, TextureStage.AlphaArg2, TextureArgument.TFactor);
 
             particleVertexArray[0] = p.PointSprite;
             D3DDevice.Instance.Device.DrawUserPrimitives(PrimitiveType.PointList, 1, particleVertexArray);
 
             //Restaurar valor original
-            D3DDevice.Instance.Device.RenderState.TextureFactor = color;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.TextureFactor, color);
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using Microsoft.DirectX;
+﻿using SharpDX;
 using System;
 
 namespace TGC.Core.Mathematica
@@ -53,7 +53,7 @@ namespace TGC.Core.Mathematica
         /// </summary>
         public float Determinant
         {
-            get { return dxMatrix.Determinant; }
+            get { return dxMatrix.Determinant(); }
         }
 
         /// <summary>
@@ -234,10 +234,10 @@ namespace TGC.Core.Mathematica
         /// <param name="rotationCenter">A TGCVector3 that indicates the point at the center of rotation.</param>
         /// <param name="rotation">A
         /// structure that specifies the rotation. Use TGCQuaternion.Identity to specify no rotation.</param>
-        /// <param name="translation">A TGCVector3 that represents the translation. Use TGCVector3.Empty to specify no translation.</param>
+        /// <param name="translation">A TGCVector3 that represents the translation. Use TGCVector3.Zero to specify no translation.</param>
         public void AffineTransformation(float scaling, TGCVector3 rotationCenter, TGCQuaternion rotation, TGCVector3 translation)
         {
-            this.dxMatrix.AffineTransformation(scaling, rotationCenter, rotation, translation);
+            this.dxMatrix = Matrix.AffineTransformation(scaling, rotationCenter, rotation, translation);
         }
 
         /// <summary>
@@ -301,7 +301,8 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCMatrix that is the result of the operation.</returns>
         public static TGCMatrix Invert(ref float determinant, TGCMatrix source)
         {
-            return new TGCMatrix(Matrix.Invert(ref determinant, source.ToMatrix()));
+            determinant = source.ToMatrix().Determinant();
+            return Invert(source);
         }
 
         /// <summary>
@@ -334,7 +335,7 @@ namespace TGC.Core.Mathematica
         /// <param name="source">Source TGCMatrix to multiply by the current instance.</param>
         public void Multiply(TGCMatrix source)
         {
-            this.dxMatrix.Multiply(source.ToMatrix());
+            this.dxMatrix = Matrix.Multiply(this.dxMatrix, source.ToMatrix());
         }
 
         /// <summary>
@@ -354,7 +355,7 @@ namespace TGC.Core.Mathematica
         /// <param name="source">Source TGCMatrix to multiply and transpose with the current instance.</param>
         public void MultiplyTranspose(TGCMatrix source)
         {
-            this.dxMatrix.MultiplyTranspose(source.ToMatrix());
+            this.dxMatrix = Matrix.Transpose(Matrix.Multiply(this.dxMatrix, source.ToMatrix()));
         }
 
         /// <summary>
@@ -365,7 +366,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCMatrix that is the product and transposition of two matrices.</returns>
         public static TGCMatrix MultiplyTranspose(TGCMatrix left, TGCMatrix right)
         {
-            return new TGCMatrix(Matrix.MultiplyTranspose(left.ToMatrix(), right.ToMatrix()));
+            return new TGCMatrix(Matrix.Transpose(Matrix.Multiply(left.ToMatrix(), right.ToMatrix())));
         }
 
         /// <summary>
@@ -396,7 +397,17 @@ namespace TGC.Core.Mathematica
         /// <returns>Value that is true if the objects are the same, or false if they are different.</returns>
         public static bool operator ==(TGCMatrix left, TGCMatrix right)
         {
-            return left.ToMatrix() == right.ToMatrix();
+            var a = left.ToMatrix();
+            var b = right.ToMatrix();
+            for (var i = 0; i < 16; i++)
+            {
+                if (a[i] != b[i])
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -407,7 +418,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Value that is true if the objects are different, or false if they are the same.</returns>
         public static bool operator !=(TGCMatrix left, TGCMatrix right)
         {
-            return left.ToMatrix() != right.ToMatrix();
+            return !(left == right);
         }
 
         /// <summary>
@@ -563,7 +574,8 @@ namespace TGC.Core.Mathematica
         /// <param name="plane">Source TGCPlane structure.</param>
         public void Reflect(TGCPlane plane)
         {
-            this.dxMatrix.Reflect(plane);
+            //Igual que D3DXMatrixReflect, que normaliza el plano antes.
+            this.dxMatrix = ((Plane)TGCPlane.Normalize(plane)).Reflection();
         }
 
         /// <summary>
@@ -573,7 +585,7 @@ namespace TGC.Core.Mathematica
         /// <param name="angle">Angle of rotation, in radians. Angles are measured clockwise when looking along the rotation axis toward the origin.</param>
         public void RotateAxis(TGCVector3 axisRotation, float angle)
         {
-            this.dxMatrix.RotateAxis(axisRotation, angle);
+            this.dxMatrix = RotationAxis(axisRotation, angle).dxMatrix;
         }
 
         /// <summary>
@@ -582,7 +594,7 @@ namespace TGC.Core.Mathematica
         /// <param name="quat">Source TGCQuaternion structure that defines the rotation.</param>
         public void RotateTGCQuaternion(TGCQuaternion quat)
         {
-            this.dxMatrix.RotateQuaternion(quat);
+            this.dxMatrix = Matrix.RotationQuaternion(quat);
         }
 
         /// <summary>
@@ -591,7 +603,7 @@ namespace TGC.Core.Mathematica
         /// <param name="angle">Angle of rotation, in radians. Angles are measured clockwise when looking along the rotation axis toward the origin.</param>
         public void RotateX(float angle)
         {
-            this.dxMatrix.RotateX(angle);
+            this.dxMatrix = Matrix.RotationX(angle);
         }
 
         /// <summary>
@@ -600,7 +612,7 @@ namespace TGC.Core.Mathematica
         /// <param name="angle">Angle of rotation, in radians. Angles are measured clockwise when looking along the rotation axis toward the origin.</param>
         public void RotateY(float angle)
         {
-            this.dxMatrix.RotateY(angle);
+            this.dxMatrix = Matrix.RotationY(angle);
         }
 
         /// <summary>
@@ -611,7 +623,7 @@ namespace TGC.Core.Mathematica
         /// <param name="roll">Roll around the z-axis, in radians.</param>
         public void RotateYawPitchRoll(float yaw, float pitch, float roll)
         {
-            this.dxMatrix.RotateYawPitchRoll(yaw, pitch, roll);
+            this.dxMatrix = Matrix.RotationYawPitchRoll(yaw, pitch, roll);
         }
 
         /// <summary>
@@ -620,7 +632,7 @@ namespace TGC.Core.Mathematica
         /// <param name="angle">Angle of rotation, in radians. Angles are measured clockwise when viewed from the rotation axis (positive side) toward the origin.</param>
         public void RotateZ(float angle)
         {
-            this.dxMatrix.RotateZ(angle);
+            this.dxMatrix = Matrix.RotationZ(angle);
         }
 
         /// <summary>
@@ -631,7 +643,8 @@ namespace TGC.Core.Mathematica
         /// <returns>Rotated TGCMatrix.</returns>
         public static TGCMatrix RotationAxis(TGCVector3 axisRotation, float angle)
         {
-            return new TGCMatrix(Matrix.RotationAxis(axisRotation, angle));
+            //Igual que D3DXMatrixRotationAxis, que normaliza el eje.
+            return new TGCMatrix(Matrix.RotationAxis(TGCVector3.Normalize(axisRotation), angle));
         }
 
         /// <summary>
@@ -694,7 +707,7 @@ namespace TGC.Core.Mathematica
         /// <param name="z">Scaling factor that is applied along the z-axis.</param>
         public void Scale(float x, float y, float z)
         {
-            this.dxMatrix.Scale(x, y, z);
+            this.dxMatrix = Matrix.Scaling(x, y, z);
         }
 
         /// <summary>
@@ -703,7 +716,7 @@ namespace TGC.Core.Mathematica
         /// <param name="v">A TGCVector3 containing three values that represent the scaling factors applied along the x-axis, y-axis, and z-axis.</param>
         public void Scale(TGCVector3 v)
         {
-            this.dxMatrix.Scale(v);
+            this.dxMatrix = Matrix.Scaling(v);
         }
 
         /// <summary>
@@ -735,7 +748,7 @@ namespace TGC.Core.Mathematica
         /// <param name="plane">Source TGCPlane structure.</param>
         public void Shadow(TGCVector4 light, TGCPlane plane)
         {
-            this.dxMatrix.Shadow(light, plane);
+            this.dxMatrix = ((Plane)plane).Shadow(light);
         }
 
         /// <summary>
@@ -766,10 +779,10 @@ namespace TGC.Core.Mathematica
         /// <param name="scalingFactor">A TGCVector3 that is the scaling vector.</param>
         /// <param name="rotationCenter">A TGCVector3 that is a point that identifies the center of rotation.</param>
         /// <param name="rotation">A TGCQuaternion structure that specifies the rotation. Use TGCQuaternion.Identity to specify no rotation.</param>
-        /// <param name="translation">A TGCVector3 that represents the translation. Use Vector3.Empty to specify no translation.</param>
+        /// <param name="translation">A TGCVector3 that represents the translation. Use Vector3.Zero to specify no translation.</param>
         public void Transform(TGCVector3 scalingCenter, TGCQuaternion scalingRotation, TGCVector3 scalingFactor, TGCVector3 rotationCenter, TGCQuaternion rotation, TGCVector3 translation)
         {
-            this.dxMatrix.Transform(scalingCenter, scalingRotation, scalingFactor, rotationCenter, rotation, translation);
+            this.dxMatrix = Matrix.Transformation(scalingCenter, scalingRotation, scalingFactor, rotationCenter, rotation, translation);
         }
 
         /// <summary>
@@ -780,7 +793,7 @@ namespace TGC.Core.Mathematica
         /// <param name="scalingFactor">A TGCVector3 that is the scaling vector.</param>
         /// <param name="rotationCenter">A TGCVector3 that is a point that identifies the center of rotation.</param>
         /// <param name="rotation">A TGCQuaternion structure that specifies the rotation. Use TGCQuaternion.Identity to specify no rotation.</param>
-        /// <param name="translation">A TGCVector3 that represents the translation. Use Vector3.Empty to specify no translation.</param>
+        /// <param name="translation">A TGCVector3 that represents the translation. Use Vector3.Zero to specify no translation.</param>
         /// <returns>Resulting TGCMatrix.</returns>
         public static TGCMatrix Transformation(TGCVector3 scalingCenter, TGCQuaternion scalingRotation, TGCVector3 scalingFactor, TGCVector3 rotationCenter, TGCQuaternion rotation, TGCVector3 translation)
         {
@@ -810,7 +823,7 @@ namespace TGC.Core.Mathematica
         /// <param name="z">Z-coordinate offset.</param>
         public void Translate(float x, float y, float z)
         {
-            this.dxMatrix.Translate(x, y, z);
+            this.dxMatrix = Matrix.Translation(x, y, z);
         }
 
         /// <summary>
@@ -819,7 +832,7 @@ namespace TGC.Core.Mathematica
         /// <param name="v">A TGCVector3 that contains the x-coordinate, y-coordinate, and z-coordinate offsets.</param>
         public void Translate(TGCVector3 v)
         {
-            this.dxMatrix.Translate(v);
+            this.dxMatrix = Matrix.Translation(v);
         }
 
         /// <summary>
@@ -850,7 +863,7 @@ namespace TGC.Core.Mathematica
         /// <param name="source">Source TGCMatrix.</param>
         public void Transpose(TGCMatrix source)
         {
-            this.dxMatrix.Transpose(source.ToMatrix());
+            this.dxMatrix = Matrix.Transpose(source.ToMatrix());
         }
 
         /// <summary>
@@ -860,7 +873,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCMatrix object that is the matrix transpose of the matrix.</returns>
         public static TGCMatrix TransposeMatrix(TGCMatrix source)
         {
-            return new TGCMatrix(Matrix.TransposeMatrix(source.ToMatrix()));
+            return new TGCMatrix(Matrix.Transpose(source.ToMatrix()));
         }
 
         /// <summary>

@@ -48,7 +48,6 @@ namespace TGC.Viewer.Model
 
             //Inicio Device
             D3DDevice.Instance.InitializeD3DDevice(control);
-            D3DDevice.Instance.Device.DeviceReset += OnResetDevice;
 
             //Inicio inputs
             Input = new TgcD3dInput();

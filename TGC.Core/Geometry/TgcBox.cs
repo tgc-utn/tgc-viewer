@@ -1,13 +1,13 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
 using TGC.Core.BoundingVolumes;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
 using TGC.Core.Shaders;
 using TGC.Core.Textures;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Core.Geometry
 {
@@ -31,9 +31,7 @@ namespace TGC.Core.Geometry
         public TGCBox()
         {
             vertices = new CustomVertex.PositionColoredTextured[36];
-            vertexBuffer = new VertexBuffer(typeof(CustomVertex.PositionColoredTextured), vertices.Length,
-                D3DDevice.Instance.Device,
-                Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionColoredTextured.Format, Pool.Default);
+            vertexBuffer = new VertexBuffer(D3DDevice.Instance.Device, vertices.Length * SharpDX.Utilities.SizeOf<CustomVertex.PositionColoredTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionColoredTextured.Format, Pool.Default);
 
             AutoTransformEnable = false;
             Transform = TGCMatrix.Identity;
@@ -207,7 +205,7 @@ namespace TGC.Core.Geometry
             TGCShaders.Instance.SetShaderMatrix(Effect, Transform);
             D3DDevice.Instance.Device.VertexDeclaration = TGCShaders.Instance.VdecPositionColoredTextured;
             Effect.Technique = Technique;
-            D3DDevice.Instance.Device.SetStreamSource(0, vertexBuffer, 0);
+            D3DDevice.Instance.Device.SetStreamSource(0, vertexBuffer, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionColoredTextured>());
 
             //Render con shader
             Effect.Begin(0);
@@ -229,7 +227,7 @@ namespace TGC.Core.Geometry
             {
                 Texture.Dispose();
             }
-            if (vertexBuffer != null && !vertexBuffer.Disposed)
+            if (vertexBuffer != null && !vertexBuffer.IsDisposed)
             {
                 vertexBuffer.Dispose();
             }
@@ -399,8 +397,8 @@ namespace TGC.Core.Geometry
         {
             if (AlphaBlendEnable)
             {
-                D3DDevice.Instance.Device.RenderState.AlphaTestEnable = true;
-                D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = true;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaTestEnable, true);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, true);
             }
         }
 
@@ -409,8 +407,8 @@ namespace TGC.Core.Geometry
         /// </summary>
         protected void resetAlphaBlend()
         {
-            D3DDevice.Instance.Device.RenderState.AlphaTestEnable = false;
-            D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = false;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaTestEnable, false);
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, false);
         }
 
         /// <summary>

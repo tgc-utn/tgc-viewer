@@ -1,11 +1,12 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.UserControls;
 using TGC.Core.UserControls.Modifier;
 using TGC.Examples.Example;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
+using TGC.Core.Direct3D;
 
 namespace Examples.Shaders
 {
@@ -44,7 +45,7 @@ namespace Examples.Shaders
 
             //Cargar Shader
             string compilationErrors;
-            effect = Effect.FromFile(d3dDevice, MyShaderDir + "GPUAttack.fx", null, null, ShaderFlags.None, null, out compilationErrors);
+            effect = D3DExtensions.EffectFromFile(d3dDevice, MyShaderDir + "GPUAttack.fx", ShaderFlags.None, out compilationErrors);
             if (effect == null)
             {
                 throw new Exception("Error al cargar shader. Errores: " + compilationErrors);
@@ -56,7 +57,7 @@ namespace Examples.Shaders
             // temporaria para recuperar los valores
             g_pTempData = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, 0, Format.A8R8G8B8, Pool.SystemMemory);
             // stencil
-            g_pDepthStencil = d3dDevice.CreateDepthStencilSurface(MAX_DS, MAX_DS, DepthFormat.D24S8, MultiSampleType.None, 0, true);
+            g_pDepthStencil = d3dDevice.CreateDepthStencilSurface(MAX_DS, MAX_DS, Format.D24S8, MultisampleType.None, 0, true);
 
             //Se crean 2 triangulos con las dimensiones de la pantalla con sus posiciones ya transformadas
             // x = -1 es el extremo izquiedo de la pantalla, x=1 es el extremo derecho
@@ -70,9 +71,7 @@ namespace Examples.Shaders
                 new CustomVertex.PositionTextured(1,-1, 1, 1,1)
             };
             //vertex buffer de los triangulos
-            g_pVB = new VertexBuffer(typeof(CustomVertex.PositionTextured),
-                    4, d3dDevice, Usage.Dynamic | Usage.WriteOnly,
-                        CustomVertex.PositionTextured.Format, Pool.Default);
+            g_pVB = new VertexBuffer(d3dDevice, 4 * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
             g_pVB.SetData(vertices, 0, LockFlags.None);
 
             string input = InputBox("Ingrese la Clave de 6 letras (A..Z)", "Clave", "CHARLY");
@@ -114,12 +113,12 @@ namespace Examples.Shaders
             effect.SetValue("prefix_x", prefix_x);
             effect.SetValue("prefix_y", prefix_y);
 
-            device.RenderState.ZBufferEnable = false;
+            device.SetRenderState(RenderState.ZEnable, false);
             device.Clear(ClearFlags.Target, Color.Black, 1.0f, 0);
             device.BeginScene();
             effect.Technique = "ComputeHash6";
             device.VertexFormat = CustomVertex.PositionTextured.Format;
-            device.SetStreamSource(0, g_pVB, 0);
+            device.SetStreamSource(0, g_pVB, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
             effect.Begin(FX.None);
             effect.BeginPass(0);
             device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);

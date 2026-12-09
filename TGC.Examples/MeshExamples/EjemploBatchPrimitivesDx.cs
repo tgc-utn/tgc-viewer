@@ -1,5 +1,6 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.Textures;
@@ -23,7 +24,7 @@ namespace TGC.Examples.MeshExamples
         private TGCTexture box2Texture;
         private TGCTexture box3Texture;
         private RenderMethod currentRenderMethod;
-        private Mesh[] meshes;
+        private D3DMesh[] meshes;
 
         public EjemploBatchPrimitivesDx(string mediaDir, string shadersDir, TgcUserVars userVars, Panel modifiersPanel)
             : base(mediaDir, shadersDir, userVars, modifiersPanel)
@@ -49,10 +50,10 @@ namespace TGC.Examples.MeshExamples
 
         private void createMeshes(Device d3dDevice)
         {
-            meshes = new Mesh[totalBoxes];
+            meshes = new D3DMesh[totalBoxes];
             for (var i = 0; i < meshes.Length; i++)
             {
-                meshes[i] = Mesh.Box(d3dDevice, boxSize, boxSize, boxSize);
+                meshes[i] = D3DMesh.Box(d3dDevice, boxSize, boxSize, boxSize);
             }
         }
 
@@ -95,7 +96,7 @@ namespace TGC.Examples.MeshExamples
 
                     D3DDevice.Instance.Device.SetTexture(0, box1Texture.D3DTexture);
 
-                    D3DDevice.Instance.Device.Transform.World = TGCMatrix.Translation(boxSize * 2 * i, 0, boxSize * 2 * j).ToMatrix();
+                    D3DDevice.Instance.Device.SetTransform(TransformState.World, TGCMatrix.Translation(boxSize * 2 * i, 0, boxSize * 2 * j).ToMatrix());
                     meshes[i].DrawSubset(0);
                 }
             }
@@ -115,7 +116,7 @@ namespace TGC.Examples.MeshExamples
             {
                 for (var j = 0; j < boxPerSquare; j++)
                 {
-                    D3DDevice.Instance.Device.Transform.World = TGCMatrix.Translation(boxSize * 2 * i, 0, boxSize * 2 * j).ToMatrix();
+                    D3DDevice.Instance.Device.SetTransform(TransformState.World, TGCMatrix.Translation(boxSize * 2 * i, 0, boxSize * 2 * j).ToMatrix());
                     meshes[i].DrawSubset(0);
                 }
             }

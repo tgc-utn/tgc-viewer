@@ -1,7 +1,8 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -9,7 +10,6 @@ using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.WorkshopShaders
 {
@@ -45,7 +45,7 @@ namespace TGC.Examples.WorkshopShaders
 
             //Cargar Shader personalizado
             string compilationErrors;
-            effect = Effect.FromFile(d3dDevice, ShadersDir + "WorkshopShaders\\GaussianBlur.fx", null, null, ShaderFlags.PreferFlowControl, null, out compilationErrors);
+            effect = D3DExtensions.EffectFromFile(d3dDevice, ShadersDir + "WorkshopShaders\\GaussianBlur.fx", ShaderFlags.PreferFlowControl, out compilationErrors);
             if (effect == null)
             {
                 throw new Exception("Error al cargar shader. Errores: " + compilationErrors);
@@ -56,19 +56,19 @@ namespace TGC.Examples.WorkshopShaders
             //Camara en primera persona
             Camera = new TgcFpsCamera(new TGCVector3(50, 30, 50), 100, 10, Input);
 
-            g_pDepthStencil = d3dDevice.CreateDepthStencilSurface(d3dDevice.PresentationParameters.BackBufferWidth, d3dDevice.PresentationParameters.BackBufferHeight, DepthFormat.D24S8, MultiSampleType.None, 0, true);
+            g_pDepthStencil = d3dDevice.CreateDepthStencilSurface(D3DDevice.Instance.PresentationParameters.BackBufferWidth, D3DDevice.Instance.PresentationParameters.BackBufferHeight, Format.D24S8, MultisampleType.None, 0, true);
 
             // inicializo el render target
-            g_pRenderTarget = new Texture(d3dDevice, d3dDevice.PresentationParameters.BackBufferWidth, d3dDevice.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.X8R8G8B8, Pool.Default);
-            effect.SetValue("g_RenderTarget", g_pRenderTarget);
+            g_pRenderTarget = new Texture(d3dDevice, D3DDevice.Instance.PresentationParameters.BackBufferWidth, D3DDevice.Instance.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.X8R8G8B8, Pool.Default);
+            effect.SetTexture("g_RenderTarget", g_pRenderTarget);
 
             // Blur Factor
-            g_pBlurFactor = new Texture(d3dDevice, d3dDevice.PresentationParameters.BackBufferWidth, d3dDevice.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.X8R8G8B8, Pool.Default);
-            effect.SetValue("g_BlurFactor", g_pBlurFactor);
+            g_pBlurFactor = new Texture(d3dDevice, D3DDevice.Instance.PresentationParameters.BackBufferWidth, D3DDevice.Instance.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.X8R8G8B8, Pool.Default);
+            effect.SetTexture("g_BlurFactor", g_pBlurFactor);
 
             // Resolucion de pantalla
-            effect.SetValue("screen_dx", d3dDevice.PresentationParameters.BackBufferWidth);
-            effect.SetValue("screen_dy", d3dDevice.PresentationParameters.BackBufferHeight);
+            effect.SetValue("screen_dx", D3DDevice.Instance.PresentationParameters.BackBufferWidth);
+            effect.SetValue("screen_dy", D3DDevice.Instance.PresentationParameters.BackBufferHeight);
 
             CustomVertex.PositionTextured[] vertices = new CustomVertex.PositionTextured[]
             {
@@ -78,7 +78,7 @@ namespace TGC.Examples.WorkshopShaders
                 new CustomVertex.PositionTextured(1,-1, 1, 1,1)
             };
             //vertex buffer de los triangulos
-            g_pVBV3D = new VertexBuffer(typeof(CustomVertex.PositionTextured), 4, d3dDevice, Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
+            g_pVBV3D = new VertexBuffer(d3dDevice, 4 * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
             g_pVBV3D.SetData(vertices, 0, LockFlags.None);
 
             activarEfectoModifier = AddBoolean("activar_efecto", "Activar efecto", true);
@@ -137,9 +137,9 @@ namespace TGC.Examples.WorkshopShaders
                 d3dDevice.BeginScene();
                 effect.Technique = "DepthOfField";
                 d3dDevice.VertexFormat = CustomVertex.PositionTextured.Format;
-                d3dDevice.SetStreamSource(0, g_pVBV3D, 0);
-                effect.SetValue("g_RenderTarget", g_pRenderTarget);
-                effect.SetValue("g_BlurFactor", g_pBlurFactor);
+                d3dDevice.SetStreamSource(0, g_pVBV3D, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
+                effect.SetTexture("g_RenderTarget", g_pRenderTarget);
+                effect.SetTexture("g_BlurFactor", g_pBlurFactor);
 
                 d3dDevice.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
                 effect.Begin(FX.None);

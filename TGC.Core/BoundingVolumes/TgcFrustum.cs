@@ -1,10 +1,10 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Drawing;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.Shaders;
 using TGC.Core.Textures;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Core.BoundingVolumes
 {
@@ -268,8 +268,7 @@ namespace TGC.Core.BoundingVolumes
             //Crear vertexBuffer
             if (VertexBuffer == null)
             {
-                VertexBuffer = new VertexBuffer(typeof(CustomVertex.PositionColored), 36, D3DDevice.Instance.Device,
-                    Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionColored.Format, Pool.Default);
+                VertexBuffer = new VertexBuffer(D3DDevice.Instance.Device, 36 * SharpDX.Utilities.SizeOf<CustomVertex.PositionColored>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionColored.Format, Pool.Default);
             }
 
             //Cargar vertices de las 6 caras
@@ -349,12 +348,12 @@ namespace TGC.Core.BoundingVolumes
             TGCShaders.Instance.SetShaderMatrixIdentity(Effect);
             D3DDevice.Instance.Device.VertexDeclaration = TGCShaders.Instance.VdecPositionColored;
             Effect.Technique = Technique;
-            D3DDevice.Instance.Device.SetStreamSource(0, VertexBuffer, 0);
+            D3DDevice.Instance.Device.SetStreamSource(0, VertexBuffer, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionColored>());
 
             //Transparencia
             Effect.SetValue("alphaValue", AlphaBlendingValue);
-            D3DDevice.Instance.Device.RenderState.AlphaTestEnable = true;
-            D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = true;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaTestEnable, true);
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, true);
 
             //Draw shader
             Effect.Begin(0);
@@ -363,8 +362,8 @@ namespace TGC.Core.BoundingVolumes
             Effect.EndPass();
             Effect.End();
 
-            D3DDevice.Instance.Device.RenderState.AlphaTestEnable = false;
-            D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = false;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaTestEnable, false);
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, false);
         }
 
         /// <summary>

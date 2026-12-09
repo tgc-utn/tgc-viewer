@@ -1,13 +1,16 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Text;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
 using TGC.Core.Textures;
+using SharpDX;
+using Color = System.Drawing.Color;
 
 namespace TGC.Examples.Quake3Loader
 {
@@ -44,22 +47,22 @@ namespace TGC.Examples.Quake3Loader
 
             var texture = new Texture(D3DDevice.Instance.Device, 1, 1, 1, Usage.None, Format.A8R8G8B8,
                 Pool.Managed);
-            var graphicsStream = texture.LockRectangle(0, LockFlags.None);
+            texture.LockRectangle(0, LockFlags.None, out DataStream graphicsStream);
             uint color = 0x00000000;
             graphicsStream.Write(color);
             texture.UnlockRectangle(0);
 
-            // TextureLoader.Save("emptyTexture.jpg", ImageFileFormat.Jpg, texture);
+            // BaseTexture.ToFile(texture, "emptyTexture.jpg", ImageFileFormat.Jpg);
 
             emptyTexture = new TGCTexture("emptyTexture.jpg", "emptyTexture.jpg", texture, false);
 
             texture = new Texture(D3DDevice.Instance.Device, 1, 1, 1, Usage.None, Format.A8R8G8B8, Pool.Managed);
-            graphicsStream = texture.LockRectangle(0, LockFlags.None);
+            texture.LockRectangle(0, LockFlags.None, out graphicsStream);
             color = 0x00000000;
             graphicsStream.Write(color);
             texture.UnlockRectangle(0);
 
-            // TextureLoader.Save("emptyLightMap.jpg", ImageFileFormat.Jpg, texture);
+            // BaseTexture.ToFile(texture, "emptyLightMap.jpg", ImageFileFormat.Jpg);
 
             emptyLightMap = new TGCTexture("emptyLightMap.jpg", "emptyLightMap.jpg", texture, false);
         }
@@ -368,7 +371,7 @@ namespace TGC.Examples.Quake3Loader
                     continue;
 
                 //Mesh de DirectX
-                var mesh = new Mesh(cant_indices / 3, cant_vertices, MeshFlags.Managed,
+                var mesh = new D3DMesh(cant_indices / 3, cant_vertices, MeshFlags.Managed,
                     TgcSceneLoader.DiffuseMapAndLightmapVertexElements, D3DDevice.Instance.Device);
 
                 //Cargar vertexBuffer
@@ -413,7 +416,7 @@ namespace TGC.Examples.Quake3Loader
         /// <summary>
         ///     Adaptar mesh de DirectX a mesh de TGC
         /// </summary>
-        public TgcMesh CreateTgcMesh(BspMap bspMap, Mesh mesh, int surfaceId)
+        public TgcMesh CreateTgcMesh(BspMap bspMap, D3DMesh mesh, int surfaceId)
         {
             var surface = bspMap.Data.drawSurfaces[surfaceId];
 
@@ -456,7 +459,7 @@ namespace TGC.Examples.Quake3Loader
             var renderType = TgcMesh.MeshRenderType.DIFFUSE_MAP_AND_LIGHTMAP;
 
             var mat = new Material();
-            mat.Ambient = Color.White;
+            mat.Ambient = Color.White.ToColor4();
 
             //Crear mesh de TGC
             var tgcMesh = new TgcMesh(mesh, "mesh" + surfaceId, renderType);
@@ -505,7 +508,7 @@ namespace TGC.Examples.Quake3Loader
                 // Create a texture from the image
                 if (file.Length > 0)
                 {
-                    var tex = TextureLoader.FromFile(D3DDevice.Instance.Device, file);
+                    var tex = Texture.FromFile(D3DDevice.Instance.Device, file);
                     textureFullPath[i] = file;
                     textures[i] = new TGCTexture(Path.GetFileName(file), file, tex, false);
                 }
@@ -679,12 +682,12 @@ namespace TGC.Examples.Quake3Loader
                 var tex = new Texture(D3DDevice.Instance.Device, 128, 128, 0, Usage.None,
                     Format.X8R8G8B8, Pool.Managed);
 
-                var graphicsStream = tex.LockRectangle(0, LockFlags.None);
-                graphicsStream.Write(lightInfo);
+                tex.LockRectangle(0, LockFlags.None, out DataStream graphicsStream);
+                graphicsStream.WriteRange(lightInfo);
                 tex.UnlockRectangle(0);
 
                 var filename = "qlight" + i + ".jpg";
-                //TextureLoader.Save(filename, ImageFileFormat.Jpg, tex);
+                //BaseTexture.ToFile(tex, filename, ImageFileFormat.Jpg);
 
                 lightMaps[i] = new TGCTexture(filename, filename, tex, false);
             }
@@ -850,7 +853,7 @@ namespace TGC.Examples.Quake3Loader
             }
 
             //Mesh de DirectX
-            var mesh = new Mesh(indexBuffer.Length / 3, vertices.Length, MeshFlags.Managed,
+            var mesh = new D3DMesh(indexBuffer.Length / 3, vertices.Length, MeshFlags.Managed,
                 TgcSceneLoader.DiffuseMapAndLightmapVertexElements, D3DDevice.Instance.Device);
 
             //Cargar vertexBuffer

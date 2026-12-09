@@ -1,5 +1,6 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using System;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.MeshFactory;
@@ -39,11 +40,11 @@ namespace TGC.Examples.Lights
                 DeclarationUsage.Tangent, 0),
             new VertexElement(0, 48, DeclarationType.Float3,
                 DeclarationMethod.Default,
-                DeclarationUsage.BiNormal, 0),
+                DeclarationUsage.Binormal, 0),
             VertexElement.VertexDeclarationEnd
         };
 
-        public TgcMeshBumpMapping(Mesh mesh, string name, MeshRenderType renderType)
+        public TgcMeshBumpMapping(D3DMesh mesh, string name, MeshRenderType renderType)
             : base(mesh, name, renderType)
         {
         }
@@ -150,7 +151,7 @@ namespace TGC.Examples.Lights
 
             //Crear nuevo Mesh de DirectX
             var triCount = origVertexBuffer.Length / 3;
-            var d3dMesh = new Mesh(triCount, origVertexBuffer.Length, MeshFlags.Managed, BumpMappingVertexElements,
+            var d3dMesh = new D3DMesh(triCount, origVertexBuffer.Length, MeshFlags.Managed, BumpMappingVertexElements,
                 D3DDevice.Instance.Device);
 
             //Calcular normales recorriendo los triangulos
@@ -401,7 +402,7 @@ namespace TGC.Examples.Lights
     /// </summary>
     public class TgcMeshBumpMappingFactory : IMeshFactory
     {
-        public TgcMesh createNewMesh(Mesh d3dMesh, string meshName, TgcMesh.MeshRenderType renderType)
+        public TgcMesh createNewMesh(D3DMesh d3dMesh, string meshName, TgcMesh.MeshRenderType renderType)
         {
             return new TgcMeshBumpMapping(d3dMesh, meshName, renderType);
         }

@@ -1,4 +1,4 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using SharpDX.DirectInput;
 using System;
 using System.Collections.Generic;
@@ -103,7 +103,7 @@ namespace TGC.Examples.Collision
             personaje.Position = new TGCVector3(0, -45, 0);
             personaje.Scale = new TGCVector3(0.75f, 0.75f, 0.75f);
             //Rotarlo 180° porque esta mirando para el otro lado
-            personaje.Rotation = new TGCVector3(0, Geometry.DegreeToRadian(180f), 0);
+            personaje.Rotation = new TGCVector3(0, FastMath.ToRad(180f), 0);
             personaje.Transform = TGCMatrix.RotationY(personaje.Rotation.Y) * TGCMatrix.Translation(personaje.Position);
 
             //Configurar camara en Tercer Persona
@@ -163,7 +163,7 @@ namespace TGC.Examples.Collision
             if (rotating)
             {
                 //Rotar personaje y la camara, hay que multiplicarlo por el tiempo transcurrido para no atarse a la velocidad el hardware
-                var rotAngle = Geometry.DegreeToRadian(rotate * ElapsedTime);
+                var rotAngle = FastMath.ToRad(rotate * ElapsedTime);
                 personaje.Rotation += new TGCVector3(0, rotAngle, 0);
                 camaraInterna.rotateY(rotAngle);
             }

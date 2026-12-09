@@ -1,9 +1,10 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using SharpDX.DirectInput;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -13,7 +14,7 @@ using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
-using Effect = Microsoft.DirectX.Direct3D.Effect;
+using Effect = SharpDX.Direct3D9.Effect;
 
 namespace TGC.Examples.ShadersExamples
 {
@@ -133,8 +134,8 @@ namespace TGC.Examples.ShadersExamples
                 {
                     var instance = palmera.createMeshInstance(palmera.Name + i);
                     instance.Scale = new TGCVector3(0.5f, 1.5f, 0.5f);
-                    var x = r[i] * (float)Math.Cos(Geometry.DegreeToRadian(180 + 10.0f * j));
-                    var z = r[i] * (float)Math.Sin(Geometry.DegreeToRadian(180 + 10.0f * j));
+                    var x = r[i] * (float)Math.Cos(FastMath.ToRad(180 + 10.0f * j));
+                    var z = r[i] * (float)Math.Sin(FastMath.ToRad(180 + 10.0f * j));
                     instance.Position = new TGCVector3(x, CalcularAltura(x, z) /*+ alto_palmera / 2 * instance.Scale.Y*/, z);
                     instance.Transform = TGCMatrix.Translation(instance.Position);
                     bosque.Add(instance);
@@ -202,7 +203,7 @@ namespace TGC.Examples.ShadersExamples
             }
 
             //Cargar variables de shader
-            effect.SetValue("fvLightPosition", new TGCVector4(0, 400, 0, 0));
+            effect.SetVector("fvLightPosition", new TGCVector4(0, 400, 0, 0));
             effect.SetValue("fvEyePosition", TGCVector3.TGCVector3ToFloat3Array(Camera.Position));
             effect.SetValue("kx", reflexionModifier.Value);
             effect.SetValue("kc", refraccionModifier.Value);
@@ -210,7 +211,7 @@ namespace TGC.Examples.ShadersExamples
 
             time += ElapsedTime;
             // animar tanque
-            var alfa = -time * Geometry.DegreeToRadian(vel_tanque);
+            var alfa = -time * FastMath.ToRad(vel_tanque);
             var x0 = 2000f * (float)Math.Cos(alfa);
             var z0 = 2000f * (float)Math.Sin(alfa);
             float offset_rueda = 13;
@@ -233,7 +234,7 @@ namespace TGC.Examples.ShadersExamples
 
             mesh.Transform = CalcularMatriz(mesh.Position, mesh.Scale, Vel);
 
-            var beta = -time * Geometry.DegreeToRadian(120.0f);
+            var beta = -time * FastMath.ToRad(120.0f);
             avion.Position = new TGCVector3(x0 + 300f * (float)Math.Cos(beta), 400 + H, z0 + 300f * (float)Math.Sin(alfa));
             dir_avion = new TGCVector3(-(float)Math.Sin(beta), 0, (float)Math.Cos(beta));
             avion.Transform = CalcularMatriz(avion.Position, avion.Scale, dir_avion);
@@ -244,7 +245,7 @@ namespace TGC.Examples.ShadersExamples
             var pOldRT = D3DDevice.Instance.Device.GetRenderTarget(0);
             // ojo: es fundamental que el fov sea de 90 grados.
             // asi que re-genero la matriz de proyeccion
-            D3DDevice.Instance.Device.Transform.Projection = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(90.0f), 1f, 1f, 10000f).ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(FastMath.ToRad(90.0f), 1f, 1f, 10000f).ToMatrix());
 
             // Genero las caras del enviroment map
             for (var nFace = CubeMapFace.PositiveX; nFace <= CubeMapFace.NegativeZ; ++nFace)
@@ -302,7 +303,7 @@ namespace TGC.Examples.ShadersExamples
                 //como queremos usar la camara rotacional pero siguendo a un objetivo comentamos el seteo del view.
                 //Obtener ViewMatrix haciendo un LookAt desde la posicion final anterior al centro de la camara
                 //var Pos = mesh.Position;
-                //D3DDevice.Instance.Device.Transform.View = TGCMatrix.LookAtLH(Pos, Pos + Dir, VUP);
+                //D3DDevice.Instance.Device.SetTransform(TransformState.View, TGCMatrix.LookAtLH(Pos, Pos + Dir, VUP));
                 CamaraRot.CameraCenter = mesh.Position;
 
                 D3DDevice.Instance.Device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, color, 1.0f, 0);
@@ -313,20 +314,20 @@ namespace TGC.Examples.ShadersExamples
 
                 D3DDevice.Instance.Device.EndScene();
                 //string fname = string.Format("face{0:D}.bmp", nFace);
-                //SurfaceLoader.Save(fname, ImageFileFormat.Bmp, pFace);
+                //Surface.ToFile(pFace, fname, ImageFileFormat.Bmp);
             }
             // restuaro el render target
             D3DDevice.Instance.Device.SetRenderTarget(0, pOldRT);
-            //TextureLoader.Save("test.bmp", ImageFileFormat.Bmp, g_pCubeMap);
+            //BaseTexture.ToFile(g_pCubeMap, "test.bmp", ImageFileFormat.Bmp);
 
             // Restauro el estado de las transformaciones
-            D3DDevice.Instance.Device.Transform.View = Camera.GetViewMatrix().ToMatrix();
-            D3DDevice.Instance.Device.Transform.Projection = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(45.0f), aspectRatio, 1f, 10000f).ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.View, Camera.GetViewMatrix().ToMatrix());
+            D3DDevice.Instance.Device.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(FastMath.ToRad(45.0f), aspectRatio, 1f, 10000f).ToMatrix());
 
             // dibujo pp dicho
             D3DDevice.Instance.Device.BeginScene();
             D3DDevice.Instance.Device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
-            effect.SetValue("g_txCubeMap", g_pCubeMap);
+            effect.SetTexture("g_txCubeMap", g_pCubeMap);
             renderScene(ElapsedTime, false);
             g_pCubeMap.Dispose();
 

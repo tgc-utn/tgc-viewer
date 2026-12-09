@@ -1,6 +1,7 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -10,6 +11,7 @@ using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
+using TGC.Core.Direct3D;
 
 namespace TGC.Examples.Lights
 {
@@ -149,17 +151,17 @@ namespace TGC.Examples.Lights
                 if (lightMesh.Enabled)
                 {
                     //Cargar variables shader de la luz
-                    mesh.Effect.SetValue("lightColor", ColorValue.FromColor(lightMesh.Color));
+                    mesh.Effect.SetVector("lightColor", lightMesh.Color.ToColor4());
                     mesh.Effect.SetValue("lightPosition", TGCVector3.TGCVector3ToFloat4Array(lightMesh.Position));
                     mesh.Effect.SetValue("eyePosition", TGCVector3.TGCVector3ToFloat4Array(Camera.Position));
                     mesh.Effect.SetValue("lightIntensity", lightIntensityModifier.Value);
                     mesh.Effect.SetValue("lightAttenuation", lightAttenuationModifier.Value);
 
                     //Cargar variables de shader de Material. El Material en realidad deberia ser propio de cada mesh. Pero en este ejemplo se simplifica con uno comun para todos
-                    mesh.Effect.SetValue("materialEmissiveColor", ColorValue.FromColor(mEmissiveModifier.Value));
-                    mesh.Effect.SetValue("materialAmbientColor", ColorValue.FromColor(mAmbientModifier.Value));
-                    mesh.Effect.SetValue("materialDiffuseColor", ColorValue.FromColor(mDiffuseModifier.Value));
-                    mesh.Effect.SetValue("materialSpecularColor", ColorValue.FromColor(mSpecularModifier.Value));
+                    mesh.Effect.SetVector("materialEmissiveColor", mEmissiveModifier.Value.ToColor4());
+                    mesh.Effect.SetVector("materialAmbientColor", mAmbientModifier.Value.ToColor4());
+                    mesh.Effect.SetVector("materialDiffuseColor", mDiffuseModifier.Value.ToColor4());
+                    mesh.Effect.SetVector("materialSpecularColor", mSpecularModifier.Value.ToColor4());
                     mesh.Effect.SetValue("materialSpecularExp", specularExModifier.Value);
                 }
 
@@ -171,17 +173,17 @@ namespace TGC.Examples.Lights
             if (lightMesh.Enabled)
             {
                 //Cargar variables shader de la luz
-                skeletalMesh.Effect.SetValue("lightColor", ColorValue.FromColor(lightMesh.Color));
+                skeletalMesh.Effect.SetVector("lightColor", lightMesh.Color.ToColor4());
                 skeletalMesh.Effect.SetValue("lightPosition", TGCVector3.TGCVector3ToFloat4Array(lightMesh.Position));
                 skeletalMesh.Effect.SetValue("eyePosition", TGCVector3.TGCVector3ToFloat4Array(Camera.Position));
                 skeletalMesh.Effect.SetValue("lightIntensity", lightIntensityModifier.Value);
                 skeletalMesh.Effect.SetValue("lightAttenuation", lightAttenuationModifier.Value);
 
                 //Cargar variables de shader de Material. El Material en realidad deberia ser propio de cada mesh. Pero en este ejemplo se simplifica con uno comun para todos
-                skeletalMesh.Effect.SetValue("materialEmissiveColor", ColorValue.FromColor(mEmissiveModifier.Value));
-                skeletalMesh.Effect.SetValue("materialAmbientColor", ColorValue.FromColor(mAmbientModifier.Value));
-                skeletalMesh.Effect.SetValue("materialDiffuseColor", ColorValue.FromColor(mDiffuseModifier.Value));
-                skeletalMesh.Effect.SetValue("materialSpecularColor", ColorValue.FromColor(mSpecularModifier.Value));
+                skeletalMesh.Effect.SetVector("materialEmissiveColor", mEmissiveModifier.Value.ToColor4());
+                skeletalMesh.Effect.SetVector("materialAmbientColor", mAmbientModifier.Value.ToColor4());
+                skeletalMesh.Effect.SetVector("materialDiffuseColor", mDiffuseModifier.Value.ToColor4());
+                skeletalMesh.Effect.SetVector("materialSpecularColor", mSpecularModifier.Value.ToColor4());
                 skeletalMesh.Effect.SetValue("materialSpecularExp", specularExModifier.Value);
             }
             skeletalMesh.animateAndRender(ElapsedTime);

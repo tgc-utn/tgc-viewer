@@ -1,14 +1,14 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using TGC.Core.BoundingVolumes;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;
 using TGC.Core.Shaders;
 using TGC.Core.Textures;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Core.SceneLoader
 {
@@ -44,7 +44,7 @@ namespace TGC.Core.SceneLoader
 
         protected TgcBoundingAxisAlignBox boundingBox;
         
-        protected Mesh d3dMesh;
+        protected D3DMesh d3dMesh;
 
         protected TGCTexture[] diffuseMaps;
 
@@ -87,7 +87,7 @@ namespace TGC.Core.SceneLoader
         /// <param name="mesh">Mesh de DirectX</param>
         /// <param name="name">Nombre de la malla</param>
         /// <param name="renderType">Formato de renderizado de la malla</param>
-        public TgcMesh(Mesh mesh, string name, MeshRenderType renderType)
+        public TgcMesh(D3DMesh mesh, string name, MeshRenderType renderType)
         {
             initData(mesh, name, renderType);
         }
@@ -129,7 +129,7 @@ namespace TGC.Core.SceneLoader
         /// <summary>
         ///     Mesh interna de DirectX
         /// </summary>
-        public Mesh D3dMesh
+        public D3DMesh D3dMesh
         {
             get { return d3dMesh; }
         }
@@ -390,6 +390,14 @@ namespace TGC.Core.SceneLoader
             if (parentInstance != null)
             {
                 parentInstance = null;
+
+                //Salvo la VertexDeclaration, que cada instancia crea en initData.
+                if (vertexDeclaration != null)
+                {
+                    vertexDeclaration.Dispose();
+                    vertexDeclaration = null;
+                }
+
                 return;
             }
 
@@ -425,9 +433,12 @@ namespace TGC.Core.SceneLoader
                 lightMap = null;
             }
 
-            //VertexDeclaration
-            vertexDeclaration.Dispose();
-            vertexDeclaration = null;
+            //VertexDeclaration (ya liberada si este mesh fue una instancia)
+            if (vertexDeclaration != null)
+            {
+                vertexDeclaration.Dispose();
+                vertexDeclaration = null;
+            }
         }
 
         /// <summary>
@@ -567,7 +578,7 @@ namespace TGC.Core.SceneLoader
         /// <summary>
         ///     Cargar datos iniciales
         /// </summary>
-        protected void initData(Mesh mesh, string name, MeshRenderType renderType)
+        protected void initData(D3DMesh mesh, string name, MeshRenderType renderType)
         {
             d3dMesh = mesh;
             this.name = name;
@@ -615,8 +626,8 @@ namespace TGC.Core.SceneLoader
         {
             if (AlphaBlendEnable)
             {
-                D3DDevice.Instance.Device.RenderState.AlphaTestEnable = true;
-                D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = true;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaTestEnable, true);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, true);
             }
         }
 
@@ -625,8 +636,8 @@ namespace TGC.Core.SceneLoader
         /// </summary>
         protected void resetAlphaBlend()
         {
-            D3DDevice.Instance.Device.RenderState.AlphaTestEnable = false;
-            D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = false;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaTestEnable, false);
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, false);
         }
 
         /// <summary>
@@ -989,8 +1000,9 @@ namespace TGC.Core.SceneLoader
         ///     Se asume que el nuevo mesh es del mismo RenderType que el anterior.
         /// </summary>
         /// <param name="newD3dMesh">Nuevo mesh</param>
-        public void changeD3dMesh(Mesh newD3dMesh)
+        public void changeD3dMesh(D3DMesh newD3dMesh)
         {
+            vertexDeclaration.Dispose();
             vertexDeclaration = new VertexDeclaration(newD3dMesh.Device, newD3dMesh.Declaration);
             d3dMesh.Dispose();
             d3dMesh = newD3dMesh;
@@ -1049,7 +1061,7 @@ namespace TGC.Core.SceneLoader
         public static TgcMesh ToColorMesh(string meshName, CustomVertex.PositionColoredTextured[] vertices, TGCMatrix transform)
         {
             //Crear Mesh
-            var d3dMesh = new Mesh(vertices.Length / 3, vertices.Length, MeshFlags.Managed,
+            var d3dMesh = new D3DMesh(vertices.Length / 3, vertices.Length, MeshFlags.Managed,
                 TgcSceneLoader.VertexColorVertexElements, D3DDevice.Instance.Device);
 
             //Cargar VertexBuffer
@@ -1106,7 +1118,7 @@ namespace TGC.Core.SceneLoader
         public static TgcMesh ToDiffuseMapMesh(string meshName, CustomVertex.PositionColoredTextured[] vertices, TGCMatrix transform, TGCTexture texture, bool alphaBlendEnable)
         {
             //Crear Mesh
-            var d3dMesh = new Mesh(vertices.Length / 3, vertices.Length, MeshFlags.Managed,
+            var d3dMesh = new D3DMesh(vertices.Length / 3, vertices.Length, MeshFlags.Managed,
                 TgcSceneLoader.DiffuseMapVertexElements, D3DDevice.Instance.Device);
 
             //Cargar VertexBuffer
@@ -1166,7 +1178,7 @@ namespace TGC.Core.SceneLoader
             if (texture != null)
             {
                 //Crear Mesh
-                var d3dMesh = new Mesh(indices.Count / 3, indices.Count, MeshFlags.Managed,
+                var d3dMesh = new D3DMesh(indices.Count / 3, indices.Count, MeshFlags.Managed,
                     TgcSceneLoader.DiffuseMapVertexElements, D3DDevice.Instance.Device);
 
                 //Cargar VertexBuffer
@@ -1223,7 +1235,7 @@ namespace TGC.Core.SceneLoader
             else
             {
                 //Crear Mesh
-                var d3dMesh = new Mesh(indices.Count / 3, indices.Count, MeshFlags.Managed,
+                var d3dMesh = new D3DMesh(indices.Count / 3, indices.Count, MeshFlags.Managed,
                     TgcSceneLoader.VertexColorVertexElements, D3DDevice.Instance.Device);
 
                 //Cargar VertexBuffer
@@ -1273,7 +1285,7 @@ namespace TGC.Core.SceneLoader
         public static TgcMesh FromTGCPlane(string meshName, CustomVertex.PositionTextured[] vertices, TGCTexture texture, TGCVector3? Normal)
         {
             //Crear Mesh
-            var d3dMesh = new Mesh(vertices.Length / 3, vertices.Length, MeshFlags.Managed, TgcSceneLoader.DiffuseMapVertexElements, D3DDevice.Instance.Device);
+            var d3dMesh = new D3DMesh(vertices.Length / 3, vertices.Length, MeshFlags.Managed, TgcSceneLoader.DiffuseMapVertexElements, D3DDevice.Instance.Device);
 
             //Cargar VertexBuffer
             using (var vb = d3dMesh.VertexBuffer)
