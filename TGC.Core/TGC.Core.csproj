@@ -7,7 +7,7 @@
     <PlatformTarget>x86</PlatformTarget>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <Version>2.6.1</Version>
+    <Version>3.0.0</Version>
     <Description>Biblioteca de renderizado 3D académico utilizado para realizar los trabajos prácticos de la asignatura electiva Técnicas de Gráficos por Computadora (TGC) en la carrera de Ingeniería en Sistemas de Información. Universidad Tecnológica Nacional, Facultad Regional Buenos Aires (UTN-FRBA).</Description>
     <Copyright>Copyright © 2016 - 2026</Copyright>
   </PropertyGroup>
