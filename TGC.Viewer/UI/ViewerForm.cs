@@ -27,6 +27,16 @@ namespace TGC.Viewer.UI
         private ViewerModel Model { get; set; }
 
         /// <summary>
+        /// Categoria del ejemplo que se abre al iniciar. Si es null se abre el ejemplo por defecto de la configuracion.
+        /// </summary>
+        public string StartExampleCategory { get; set; }
+
+        /// <summary>
+        /// Nombre del ejemplo que se abre al iniciar. Si es null se abre el ejemplo por defecto de la configuracion.
+        /// </summary>
+        public string StartExampleName { get; set; }
+
+        /// <summary>
         /// Inicializacion de los componentes principales y carga de ejemplos.
         /// </summary>
         private void InitAplication()
@@ -70,12 +80,12 @@ namespace TGC.Viewer.UI
             {
                 //Cargo los ejemplos en el arbol
                 Model.LoadExamples(treeViewExamples, panelModifiers, dataGridUserVars, settings.MediaDirectory, settings.ShadersDirectory);
-                var defaultExample = Model.GetExampleByName(settings.DefaultExampleName, settings.DefaultExampleCategory);
+                var defaultExample = Model.GetExampleByName(StartExampleName ?? settings.DefaultExampleName, StartExampleCategory ?? settings.DefaultExampleCategory);
                 ExecuteExample(defaultExample);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "No se pudo cargar el ejemplo " + settings.DefaultExampleName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(ex.Message, "No se pudo cargar el ejemplo " + (StartExampleName ?? settings.DefaultExampleName), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
