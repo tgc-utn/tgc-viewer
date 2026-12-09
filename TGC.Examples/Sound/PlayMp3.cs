@@ -1,4 +1,4 @@
-using Microsoft.DirectX.DirectInput;
+using SharpDX.DirectInput;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
