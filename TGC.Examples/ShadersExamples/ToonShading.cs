@@ -11,6 +11,7 @@ using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
 using Effect = Microsoft.DirectX.Direct3D.Effect;
+using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.ShadersExamples
 {
