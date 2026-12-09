@@ -1,5 +1,5 @@
 ﻿using BulletSharp;
-using Microsoft.DirectX.DirectInput;
+using SharpDX.DirectInput;
 using System.Collections.Generic;
 using TGC.Core.BulletPhysics;
 using TGC.Core.Direct3D;
