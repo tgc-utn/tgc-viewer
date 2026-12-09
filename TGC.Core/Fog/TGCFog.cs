@@ -1,5 +1,5 @@
 using System.Drawing;
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using TGC.Core.Direct3D;
 
 namespace TGC.Core.Fog
@@ -66,18 +66,18 @@ namespace TGC.Core.Fog
         {
             if (Enabled)
             {
-                D3DDevice.Instance.Device.SetRenderState(RenderStates.FogEnable, true);
-                D3DDevice.Instance.Device.SetRenderState(RenderStates.RangeFogEnable, true);
-                D3DDevice.Instance.Device.SetRenderState(RenderStates.FogTableMode, (int)FogMode.Linear);
-                D3DDevice.Instance.Device.SetRenderState(RenderStates.FogColor, color.ToArgb());
-                D3DDevice.Instance.Device.SetRenderState(RenderStates.FogVertexMode, (int)FogMode.Linear);
-                D3DDevice.Instance.Device.SetRenderState(RenderStates.FogStart, StartDistance);
-                D3DDevice.Instance.Device.SetRenderState(RenderStates.FogEnd, EndDistance);
-                D3DDevice.Instance.Device.SetRenderState(RenderStates.FogDensity, Density);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.FogEnable, true);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.RangeFogEnable, true);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.FogTableMode, (int)FogMode.Linear);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.FogColor, color.ToArgb());
+                D3DDevice.Instance.Device.SetRenderState(RenderState.FogVertexMode, (int)FogMode.Linear);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.FogStart, StartDistance);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.FogEnd, EndDistance);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.FogDensity, Density);
             }
             else
             {
-                D3DDevice.Instance.Device.SetRenderState(RenderStates.FogEnable, false);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.FogEnable, false);
             }
         }
     }

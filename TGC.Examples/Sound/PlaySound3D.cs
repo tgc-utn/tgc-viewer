@@ -1,4 +1,4 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using SharpDX.DirectInput;
 using System;
 using System.Collections.Generic;
@@ -174,7 +174,7 @@ namespace TGC.Examples.Sound
             if (rotating)
             {
                 //Rotar personaje y la camara, hay que multiplicarlo por el tiempo transcurrido para no atarse a la velocidad el hardware
-                var rotAngle = Geometry.DegreeToRadian(rotate * ElapsedTime);
+                var rotAngle = FastMath.ToRad(rotate * ElapsedTime);
                 personaje.Rotation += new TGCVector3(0, rotAngle, 0);
                 camaraInterna.rotateY(rotAngle);
             }

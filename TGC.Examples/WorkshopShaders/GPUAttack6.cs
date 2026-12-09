@@ -1,15 +1,14 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using TGC.Core.Direct3D;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Shaders;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.WorkshopShaders
 {
@@ -58,7 +57,7 @@ namespace TGC.Examples.WorkshopShaders
 
             renderTarget = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A8R8G8B8, Pool.Default);
             tempData = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.None, Format.A8R8G8B8, Pool.SystemMemory);
-            depthStencil = d3dDevice.CreateDepthStencilSurface(MAX_DS, MAX_DS, DepthFormat.D24S8, MultiSampleType.None, 0, true);
+            depthStencil = d3dDevice.CreateDepthStencilSurface(MAX_DS, MAX_DS, Format.D24S8, MultisampleType.None, 0, true);
 
             CustomVertex.PositionTextured[] vertices =
             {
@@ -67,7 +66,7 @@ namespace TGC.Examples.WorkshopShaders
                 new CustomVertex.PositionTextured(-1, -1, 1, 0, 1),
                 new CustomVertex.PositionTextured(1, -1, 1, 1, 1)
             };
-            vertexBuffer = new VertexBuffer(typeof(CustomVertex.PositionTextured), 4, d3dDevice, Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
+            vertexBuffer = new VertexBuffer(d3dDevice, 4 * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
             vertexBuffer.SetData(vertices, 0, LockFlags.None);
 
             //Por defecto, CHARLY.
@@ -152,19 +151,19 @@ namespace TGC.Examples.WorkshopShaders
             effect.SetValue("prefix_x", prefixX);
             effect.SetValue("prefix_y", prefixY);
 
-            device.RenderState.ZBufferEnable = false;
+            device.SetRenderState(RenderState.ZEnable, false);
             device.Clear(ClearFlags.Target, Color.Black, 1.0f, 0);
             device.BeginScene();
             effect.Technique = "ComputeHash6";
             device.VertexFormat = CustomVertex.PositionTextured.Format;
-            device.SetStreamSource(0, vertexBuffer, 0);
+            device.SetStreamSource(0, vertexBuffer, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
             effect.Begin(FX.None);
             effect.BeginPass(0);
             device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
             effect.EndPass();
             effect.End();
             device.EndScene();
-            device.RenderState.ZBufferEnable = true;
+            device.SetRenderState(RenderState.ZEnable, true);
 
             device.SetRenderTarget(0, pOldRT);
             device.DepthStencilSurface = pOldDS;
@@ -172,11 +171,10 @@ namespace TGC.Examples.WorkshopShaders
             var pDestSurf = tempData.GetSurfaceLevel(0);
             device.GetRenderTargetData(pSurf, pDestSurf);
             var fila = new int[MAX_DS];
-            int pitch;
-            var datos = pDestSurf.LockRectangle(LockFlags.ReadOnly, out pitch);
+            var rect = pDestSurf.LockRectangle(LockFlags.ReadOnly);
             for (var i = 0; i < MAX_DS; i++)
             {
-                Marshal.Copy(datos.InternalData + i * pitch, fila, 0, MAX_DS);
+                SharpDX.Utilities.Read(rect.DataPointer + i * rect.Pitch, fila, 0, MAX_DS);
                 for (var j = 0; j < MAX_DS; j++)
                 {
                     if ((fila[j] & 0xFFFFFF) == 0xFFFFFF)

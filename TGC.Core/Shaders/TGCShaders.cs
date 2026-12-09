@@ -1,5 +1,6 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using System;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.KeyFrameLoader;
 using TGC.Core.Mathematica;
@@ -177,7 +178,7 @@ namespace TGC.Core.Shaders
         /// <returns>Effect cargado.</returns>
         public Effect LoadEffect(string path)
         {
-            var effect = Effect.FromFile(D3DDevice.Device, path, null, null, ShaderFlags.None, null, out var compilationErrors);
+            var effect = D3DExtensions.EffectFromFile(D3DDevice.Device, path, ShaderFlags.None, out var compilationErrors);
             if (effect == null)
             {
                 throw new Exception("Error al cargar shader: " + path + ". Errores: " + compilationErrors);
@@ -250,12 +251,12 @@ namespace TGC.Core.Shaders
         /// </summary>
         public void SetShaderMatrix(Effect effect, TGCMatrix world)
         {
-            var matWorldView = world.ToMatrix() * D3DDevice.Device.Transform.View;
-            var matWorldViewProj = matWorldView * D3DDevice.Device.Transform.Projection;
-            effect.SetValue("matWorld", world.ToMatrix());
-            effect.SetValue("matWorldView", matWorldView);
-            effect.SetValue("matWorldViewProj", matWorldViewProj);
-            effect.SetValue("matInverseTransposeWorld", TGCMatrix.TransposeMatrix(TGCMatrix.Invert(world)).ToMatrix());
+            var matWorldView = world.ToMatrix() * D3DDevice.Device.GetTransform(TransformState.View);
+            var matWorldViewProj = matWorldView * D3DDevice.Device.GetTransform(TransformState.Projection);
+            effect.SetMatrix("matWorld", world.ToMatrix());
+            effect.SetMatrix("matWorldView", matWorldView);
+            effect.SetMatrix("matWorldViewProj", matWorldViewProj);
+            effect.SetMatrix("matInverseTransposeWorld", TGCMatrix.TransposeMatrix(TGCMatrix.Invert(world)).ToMatrix());
         }
 
         /// <summary>
@@ -265,12 +266,12 @@ namespace TGC.Core.Shaders
         /// </summary>
         public void SetShaderMatrixIdentity(Effect effect)
         {
-            var matWorldView = D3DDevice.Device.Transform.View;
-            var matWorldViewProj = matWorldView * D3DDevice.Device.Transform.Projection;
-            effect.SetValue("matWorld", TGCMatrix.Identity.ToMatrix());
-            effect.SetValue("matWorldView", matWorldView);
-            effect.SetValue("matWorldViewProj", matWorldViewProj);
-            effect.SetValue("matInverseTransposeWorld", TGCMatrix.Identity.ToMatrix());
+            SharpDX.Matrix matWorldView = D3DDevice.Device.GetTransform(TransformState.View);
+            var matWorldViewProj = matWorldView * (SharpDX.Matrix)D3DDevice.Device.GetTransform(TransformState.Projection);
+            effect.SetMatrix("matWorld", TGCMatrix.Identity.ToMatrix());
+            effect.SetMatrix("matWorldView", matWorldView);
+            effect.SetMatrix("matWorldViewProj", matWorldViewProj);
+            effect.SetMatrix("matInverseTransposeWorld", TGCMatrix.Identity.ToMatrix());
         }
     }
 }

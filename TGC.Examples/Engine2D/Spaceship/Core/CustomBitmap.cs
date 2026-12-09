@@ -1,4 +1,4 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
 
@@ -10,8 +10,8 @@ namespace TGC.Examples.Engine2D.Spaceship.Core
         {
             try
             {
-                D3dTexture = TextureLoader.FromFile(d3dDevice, filePath, 0, 0, 0, Usage.RenderTarget, Format.A8R8G8B8,
-                    Pool.Default, Filter.Linear, Filter.Linear, Color.Magenta.ToArgb(), ref imageInformation);
+                D3dTexture = Texture.FromFile(d3dDevice, filePath, 0, 0, 0, Usage.RenderTarget, Format.A8R8G8B8,
+                    Pool.Default, Filter.Linear, Filter.Linear, Color.Magenta.ToArgb(), out imageInformation);
             }
             catch
             {

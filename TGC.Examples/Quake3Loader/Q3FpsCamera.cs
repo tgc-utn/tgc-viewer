@@ -3,10 +3,12 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using TGC.Core.Camara;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Input;
 using TGC.Core.Mathematica;
-using Device = Microsoft.DirectX.Direct3D.Device;
+using Device = SharpDX.Direct3D9.Device;
+using SharpDX.Direct3D9;
 
 namespace TGC.Examples.Quake3Loader
 {
@@ -40,7 +42,7 @@ namespace TGC.Examples.Quake3Loader
 
         public Q3FpsCamera()
         {
-            var focusWindows = D3DDevice.Instance.Device.CreationParameters.FocusWindow;
+            var focusWindows = Control.FromHandle(D3DDevice.Instance.Device.CreationParameters.HFocusWindow);
             mouseCenter = focusWindows.PointToScreen(
                 new Point(
                     focusWindows.Width / 2,
@@ -283,7 +285,7 @@ namespace TGC.Examples.Quake3Loader
 
         public void updateViewMatrix(Device d3dDevice)
         {
-            d3dDevice.Transform.View = viewMatrix;
+            d3dDevice.SetTransform(TransformState.View, viewMatrix);
         }
 
         #endregion Miembros de TgcCamera

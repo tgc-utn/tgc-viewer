@@ -1,7 +1,8 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;
@@ -101,15 +102,15 @@ namespace TGC.Examples.ShadersExamples
             // tengo que crear un stencilbuffer para el shadowmap manualmente
             // para asegurarme que tenga la el mismo tamano que el shadowmap, y que no tenga
             // multisample, etc etc.
-            g_pDSShadow = D3DDevice.Instance.Device.CreateDepthStencilSurface(SHADOWMAP_SIZE, SHADOWMAP_SIZE, DepthFormat.D24S8, MultiSampleType.None, 0, true);
+            g_pDSShadow = D3DDevice.Instance.Device.CreateDepthStencilSurface(SHADOWMAP_SIZE, SHADOWMAP_SIZE, Format.D24S8, MultisampleType.None, 0, true);
             // por ultimo necesito una matriz de proyeccion para el shadowmap, ya
             // que voy a dibujar desde el pto de vista de la luz.
             // El angulo tiene que ser mayor a 45 para que la sombra no falle en los extremos del cono de luz
             // de hecho, un valor mayor a 90 todavia es mejor, porque hasta con 90 grados es muy dificil
             // lograr que los objetos del borde generen sombras
             var aspectRatio = D3DDevice.Instance.AspectRatio;
-            g_mShadowProj = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(80), aspectRatio, 50, 5000);
-            D3DDevice.Instance.Device.Transform.Projection = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(45.0f), aspectRatio, near_plane, far_plane).ToMatrix();
+            g_mShadowProj = TGCMatrix.PerspectiveFovLH(FastMath.ToRad(80), aspectRatio, 50, 5000);
+            D3DDevice.Instance.Device.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(FastMath.ToRad(45.0f), aspectRatio, near_plane, far_plane).ToMatrix());
 
             arrow = new TgcArrow();
             arrow.Thickness = 1f;
@@ -141,7 +142,7 @@ namespace TGC.Examples.ShadersExamples
 
             time += ElapsedTime;
             // animo la pos del avion
-            var alfa = -time * Geometry.DegreeToRadian(15.0f);
+            var alfa = -time * FastMath.ToRad(15.0f);
             avion.Position = new TGCVector3(80f * (float)Math.Cos(alfa), 40 - 20 * (float)Math.Sin(alfa), 80f * (float)Math.Sin(alfa));
             avion.Rotation = new TGCVector3(0, -alfa, 0);
             dir_avion = new TGCVector3(-(float)Math.Sin(alfa), 0, (float)Math.Cos(alfa));
@@ -178,8 +179,8 @@ namespace TGC.Examples.ShadersExamples
         public void RenderShadowMap()
         {
             // Calculo la matriz de view de la luz
-            effect.SetValue("g_vLightPos", new TGCVector4(g_LightPos.X, g_LightPos.Y, g_LightPos.Z, 1));
-            effect.SetValue("g_vLightDir", new TGCVector4(g_LightDir.X, g_LightDir.Y, g_LightDir.Z, 1));
+            effect.SetVector("g_vLightPos", new TGCVector4(g_LightPos.X, g_LightPos.Y, g_LightPos.Z, 1));
+            effect.SetVector("g_vLightDir", new TGCVector4(g_LightDir.X, g_LightDir.Y, g_LightDir.Z, 1));
             g_LightView = TGCMatrix.LookAtLH(g_LightPos, g_LightPos + g_LightDir, new TGCVector3(0, 0, 1));
 
             arrow.PStart = g_LightPos;
@@ -187,8 +188,8 @@ namespace TGC.Examples.ShadersExamples
             arrow.updateValues();
 
             // inicializacion standard:
-            effect.SetValue("g_mProjLight", g_mShadowProj.ToMatrix());
-            effect.SetValue("g_mViewLightProj", (g_LightView * g_mShadowProj).ToMatrix());
+            effect.SetMatrix("g_mProjLight", g_mShadowProj.ToMatrix());
+            effect.SetMatrix("g_mViewLightProj", (g_LightView * g_mShadowProj).ToMatrix());
 
             // Primero genero el shadow map, para ello dibujo desde el pto de vista de luz
             // a una textura, con el VS y PS que generan un mapa de profundidades.
@@ -201,13 +202,13 @@ namespace TGC.Examples.ShadersExamples
             D3DDevice.Instance.Device.BeginScene();
 
             // Hago el render de la escena pp dicha
-            effect.SetValue("g_txShadow", g_pShadowMap);
+            effect.SetTexture("g_txShadow", g_pShadowMap);
             RenderScene(true);
 
             // Termino
             D3DDevice.Instance.Device.EndScene();
 
-            //TextureLoader.Save("shadowmap.bmp", ImageFileFormat.Bmp, g_pShadowMap);
+            //BaseTexture.ToFile(g_pShadowMap, "shadowmap.bmp", ImageFileFormat.Bmp);
 
             // restuaro el render target y el stencil
             D3DDevice.Instance.Device.DepthStencilSurface = pOldDS;

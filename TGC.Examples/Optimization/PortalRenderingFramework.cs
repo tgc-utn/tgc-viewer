@@ -1,4 +1,4 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Drawing;
 using System.Windows.Forms;
 using TGC.Core.Direct3D;
@@ -88,11 +88,11 @@ namespace TGC.Examples.Optimization
             var wireFrameEnable = wireFrameModifier.Value;
             if (wireFrameEnable)
             {
-                D3DDevice.Instance.Device.RenderState.FillMode = FillMode.WireFrame;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.FillMode, FillMode.Wireframe);
             }
             else
             {
-                D3DDevice.Instance.Device.RenderState.FillMode = FillMode.Solid;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.FillMode, FillMode.Solid);
             }
 
             var meshCount = 0;

@@ -1,8 +1,9 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using TGC.Core.Direct3D;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -62,12 +63,12 @@ namespace TGC.Examples.Lights
             screenQuad = new TGCScreenQuad();
 
             //Crear RT con formato de floating point en vez del tipico formato de enteros
-            var backBufferWidth = d3dDevice.PresentationParameters.BackBufferWidth;
-            var backBufferHeight = d3dDevice.PresentationParameters.BackBufferHeight;
+            var backBufferWidth = D3DDevice.Instance.PresentationParameters.BackBufferWidth;
+            var backBufferHeight = D3DDevice.Instance.PresentationParameters.BackBufferHeight;
             sceneRT = new Texture(d3dDevice, backBufferWidth, backBufferHeight, 1, Usage.RenderTarget, Format.A16B16G16R16F, Pool.Default);
 
             //Depth stencil sin multisampling para los render targets
-            depthStencil = d3dDevice.CreateDepthStencilSurface(backBufferWidth, backBufferHeight, DepthFormat.D24S8, MultiSampleType.None, 0, true);
+            depthStencil = d3dDevice.CreateDepthStencilSurface(backBufferWidth, backBufferHeight, Format.D24S8, MultisampleType.None, 0, true);
 
             //Crear RT para escalar sceneRT a un tamano menor, de 1/4 x 1/4 (y divisible por 8 para facilitar los calculos de sampleo)
             var cropWidth = (backBufferWidth - backBufferWidth % 8) / 4;
@@ -185,7 +186,7 @@ namespace TGC.Examples.Lights
             effect.SetValue("lightIntensity", lightIntensityModifier.Value);
 
             //Cargar variables de shader de Material
-            effect.SetValue("materialAmbientColor", ColorValue.FromColor(Color.DarkGray));
+            effect.SetVector("materialAmbientColor", Color.DarkGray.ToColor4());
             effect.SetValue("materialSpecularExp", 9f);
 
             //Renderizar meshes
@@ -211,12 +212,12 @@ namespace TGC.Examples.Lights
         {
             d3dDevice.BeginScene();
 
-            var backBufferWidth = d3dDevice.PresentationParameters.BackBufferWidth;
-            var backBufferHeight = d3dDevice.PresentationParameters.BackBufferHeight;
+            var backBufferWidth = D3DDevice.Instance.PresentationParameters.BackBufferWidth;
+            var backBufferHeight = D3DDevice.Instance.PresentationParameters.BackBufferHeight;
             var sampleOffsets = TGCPostProcessingUtils.computeDownScaleOffsets4x4(backBufferWidth, backBufferHeight);
 
             effect.Technique = "DownScale4x4";
-            effect.SetValue("texSceneRT", sceneRT);
+            effect.SetTexture("texSceneRT", sceneRT);
             effect.SetValue("sampleOffsets", TGCVector2.Vector2ArrayToFloat2Array(sampleOffsets));
             var scaledSceneS = scaledSceneRT.GetSurfaceLevel(0);
             d3dDevice.SetRenderTarget(0, scaledSceneS);
@@ -263,7 +264,7 @@ namespace TGC.Examples.Lights
 
             //Primera pasada de luminance, con el promedio de log(luminance) de 3x3
             effect.Technique = "SampleAvgLuminance_Init";
-            effect.SetValue("texSceneRT", scaledSceneRT);
+            effect.SetTexture("texSceneRT", scaledSceneRT);
             effect.SetValue("sampleOffsets", TGCVector2.Vector2ArrayToFloat2Array(sampleOffsets));
             d3dDevice.SetRenderTarget(0, luminanceSurfaces[curTexture]);
             d3dDevice.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
@@ -280,7 +281,7 @@ namespace TGC.Examples.Lights
 
                 //Hacer downsampling
                 effect.Technique = "SampleAvgLuminance_Intermediate";
-                effect.SetValue("texSceneRT", luminanceRTs[curTexture + 1]);
+                effect.SetTexture("texSceneRT", luminanceRTs[curTexture + 1]);
                 effect.SetValue("sampleOffsets", TGCVector2.Vector2ArrayToFloat2Array(sampleOffsets));
                 d3dDevice.SetRenderTarget(0, luminanceSurfaces[curTexture]);
                 d3dDevice.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
@@ -295,7 +296,7 @@ namespace TGC.Examples.Lights
 
             //Esta ultima pasada hace un promedio de 4x4 y luego hace exp para quitar el log y obtener el promedio de luminance de toda la escena
             effect.Technique = "SampleAvgLuminance_End";
-            effect.SetValue("texSceneRT", luminanceRTs[1]);
+            effect.SetTexture("texSceneRT", luminanceRTs[1]);
             effect.SetValue("sampleOffsets", TGCVector2.Vector2ArrayToFloat2Array(sampleOffsets));
             d3dDevice.SetRenderTarget(0, luminanceSurfaces[0]);
             d3dDevice.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
@@ -318,8 +319,8 @@ namespace TGC.Examples.Lights
             d3dDevice.BeginScene();
 
             effect.Technique = "BrightPass";
-            effect.SetValue("texSceneRT", scaledSceneRT);
-            effect.SetValue("texLuminanceRT", luminanceRTs[0]);
+            effect.SetTexture("texSceneRT", scaledSceneRT);
+            effect.SetTexture("texLuminanceRT", luminanceRTs[0]);
             effect.SetValue("middleGray", middleGrayModifier.Value);
             var brightPassS = brightPassRT.GetSurfaceLevel(0);
             d3dDevice.SetRenderTarget(0, brightPassS);
@@ -343,7 +344,7 @@ namespace TGC.Examples.Lights
             var bloomTempS = bloomTempRT.GetSurfaceLevel(0);
             TGCPostProcessingUtils.computeGaussianBlurSampleOffsets15(bloomTempS.Description.Width, 1, 1, true, out texCoordOffsets, out colorWeights);
             effect.Technique = "BloomPass";
-            effect.SetValue("texBloomRT", brightPassRT);
+            effect.SetTexture("texBloomRT", brightPassRT);
             effect.SetValue("gauss_offsets", TGCVector2.Vector2ArrayToFloat2Array(texCoordOffsets));
             effect.SetValue("gauss_weights", colorWeights);
             d3dDevice.SetRenderTarget(0, bloomTempS);
@@ -353,7 +354,7 @@ namespace TGC.Examples.Lights
             //Gaussian blur vertical
             TGCPostProcessingUtils.computeGaussianBlurSampleOffsets15(bloomTempS.Description.Height, 1, 1, false, out texCoordOffsets, out colorWeights);
             effect.Technique = "BloomPass";
-            effect.SetValue("texBloomRT", bloomTempRT);
+            effect.SetTexture("texBloomRT", bloomTempRT);
             effect.SetValue("gauss_offsets", TGCVector2.Vector2ArrayToFloat2Array(texCoordOffsets));
             effect.SetValue("gauss_weights", colorWeights);
             var bloomS = bloomRT.GetSurfaceLevel(0);
@@ -380,9 +381,9 @@ namespace TGC.Examples.Lights
             {
                 effect.Technique = "FinalRenderNoToneMapping";
             }
-            effect.SetValue("texSceneRT", sceneRT);
-            effect.SetValue("texLuminanceRT", luminanceRTs[0]);
-            effect.SetValue("texBloomRT", bloomRT);
+            effect.SetTexture("texSceneRT", sceneRT);
+            effect.SetTexture("texLuminanceRT", luminanceRTs[0]);
+            effect.SetTexture("texBloomRT", bloomRT);
             effect.SetValue("middleGray", middleGrayModifier.Value);
             d3dDevice.SetRenderTarget(0, screen);
             d3dDevice.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);

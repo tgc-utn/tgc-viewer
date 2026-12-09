@@ -1,14 +1,14 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
 using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.ShadersExamples
 {
@@ -48,8 +48,7 @@ namespace TGC.Examples.ShadersExamples
 
             //Cargar Shader personalizado
             string compilationErrors;
-            effect = Effect.FromFile(D3DDevice.Instance.Device, MyShaderDir + "MotionBlur.fx",
-                null, null, ShaderFlags.PreferFlowControl, null, out compilationErrors);
+            effect = D3DExtensions.EffectFromFile(D3DDevice.Instance.Device, MyShaderDir + "MotionBlur.fx", ShaderFlags.PreferFlowControl, out compilationErrors);
             if (effect == null)
             {
                 throw new Exception("Error al cargar shader. Errores: " + compilationErrors);
@@ -62,26 +61,26 @@ namespace TGC.Examples.ShadersExamples
             Camera = new TgcRotationalCamera(TGCVector3.Empty, 150f, Input);
 
             // stencil
-            g_pDepthStencil = d3dDevice.CreateDepthStencilSurface(d3dDevice.PresentationParameters.BackBufferWidth,
-                d3dDevice.PresentationParameters.BackBufferHeight,
-                DepthFormat.D24S8, MultiSampleType.None, 0, true);
+            g_pDepthStencil = d3dDevice.CreateDepthStencilSurface(D3DDevice.Instance.PresentationParameters.BackBufferWidth,
+                D3DDevice.Instance.PresentationParameters.BackBufferHeight,
+                Format.D24S8, MultisampleType.None, 0, true);
 
             // inicializo el render target
-            g_pRenderTarget = new Texture(d3dDevice, d3dDevice.PresentationParameters.BackBufferWidth
-                , d3dDevice.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget,
+            g_pRenderTarget = new Texture(d3dDevice, D3DDevice.Instance.PresentationParameters.BackBufferWidth
+                , D3DDevice.Instance.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget,
                 Format.X8R8G8B8, Pool.Default);
 
             // velocidad del pixel
-            g_pVel1 = new Texture(d3dDevice, d3dDevice.PresentationParameters.BackBufferWidth
-                , d3dDevice.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget,
+            g_pVel1 = new Texture(d3dDevice, D3DDevice.Instance.PresentationParameters.BackBufferWidth
+                , D3DDevice.Instance.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget,
                 Format.A16B16G16R16F, Pool.Default);
-            g_pVel2 = new Texture(d3dDevice, d3dDevice.PresentationParameters.BackBufferWidth
-                , d3dDevice.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget,
+            g_pVel2 = new Texture(d3dDevice, D3DDevice.Instance.PresentationParameters.BackBufferWidth
+                , D3DDevice.Instance.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget,
                 Format.A16B16G16R16F, Pool.Default);
 
             // Resolucion de pantalla
-            effect.SetValue("screen_dx", d3dDevice.PresentationParameters.BackBufferWidth);
-            effect.SetValue("screen_dy", d3dDevice.PresentationParameters.BackBufferHeight);
+            effect.SetValue("screen_dx", D3DDevice.Instance.PresentationParameters.BackBufferWidth);
+            effect.SetValue("screen_dy", D3DDevice.Instance.PresentationParameters.BackBufferHeight);
 
             CustomVertex.PositionTextured[] vertices =
             {
@@ -91,9 +90,7 @@ namespace TGC.Examples.ShadersExamples
                 new CustomVertex.PositionTextured(1, -1, 1, 1, 1)
             };
             //vertex buffer de los triangulos
-            g_pVBV3D = new VertexBuffer(typeof(CustomVertex.PositionTextured),
-                4, d3dDevice, Usage.Dynamic | Usage.WriteOnly,
-                CustomVertex.PositionTextured.Format, Pool.Default);
+            g_pVBV3D = new VertexBuffer(d3dDevice, 4 * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
             g_pVBV3D.SetData(vertices, 0, LockFlags.None);
 
             antMatWorldView = TGCMatrix.Identity;
@@ -128,7 +125,7 @@ namespace TGC.Examples.ShadersExamples
             // 1 - Genero un mapa de velocidad
             effect.Technique = "VelocityMap";
             // necesito mandarle la matrix de view proj anterior
-            effect.SetValue("matWorldViewProjAnt", antMatWorldView.ToMatrix() * device.Transform.Projection);
+            effect.SetMatrix("matWorldViewProjAnt", antMatWorldView.ToMatrix() * device.GetTransform(TransformState.Projection));
             device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
             device.BeginScene();
 
@@ -159,10 +156,10 @@ namespace TGC.Examples.ShadersExamples
             device.BeginScene();
             effect.Technique = "PostProcessMotionBlur";
             device.VertexFormat = CustomVertex.PositionTextured.Format;
-            device.SetStreamSource(0, g_pVBV3D, 0);
-            effect.SetValue("g_RenderTarget", g_pRenderTarget);
-            effect.SetValue("texVelocityMap", g_pVel1);
-            effect.SetValue("texVelocityMapAnt", g_pVel2);
+            device.SetStreamSource(0, g_pVBV3D, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
+            effect.SetTexture("g_RenderTarget", g_pRenderTarget);
+            effect.SetTexture("texVelocityMap", g_pVel1);
+            effect.SetTexture("texVelocityMapAnt", g_pVel2);
             device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
             effect.Begin(FX.None);
             effect.BeginPass(0);
@@ -174,7 +171,7 @@ namespace TGC.Examples.ShadersExamples
             device.Present();
 
             // actualizo los valores para el proximo frame
-            antMatWorldView = mesh.Transform * TGCMatrix.FromMatrix(device.Transform.View);
+            antMatWorldView = mesh.Transform * TGCMatrix.FromMatrix(device.GetTransform(TransformState.View));
             var aux = g_pVel2;
             g_pVel2 = g_pVel1;
             g_pVel1 = aux;

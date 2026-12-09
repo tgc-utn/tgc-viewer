@@ -1,8 +1,9 @@
 using System.Drawing;
 using System.Threading;
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using TGC.Core.BoundingVolumes;
 using TGC.Core.Camara;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Input;
 using TGC.Core.Mathematica;
@@ -328,7 +329,7 @@ namespace TGC.Core.Example
         protected void UpdateView()
         {
             Camera.UpdateCamera(ElapsedTime);
-            D3DDevice.Instance.Device.Transform.View = Camera.GetViewMatrix().ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.View, Camera.GetViewMatrix().ToMatrix());
         }
 
         /// <summary>
@@ -336,8 +337,8 @@ namespace TGC.Core.Example
         /// </summary>
         protected void UpdateFrustum()
         {
-            Frustum.updateVolume(TGCMatrix.FromMatrix(D3DDevice.Instance.Device.Transform.View),
-                TGCMatrix.FromMatrix(D3DDevice.Instance.Device.Transform.Projection));
+            Frustum.updateVolume(TGCMatrix.FromMatrix(D3DDevice.Instance.Device.GetTransform(TransformState.View)),
+                TGCMatrix.FromMatrix(D3DDevice.Instance.Device.GetTransform(TransformState.Projection)));
         }
 
         /// <summary>
@@ -445,7 +446,7 @@ namespace TGC.Core.Example
         {
             DeviceDefaultValues();
             ResetTimer();
-            D3DDevice.Instance.Device.Transform.World = TGCMatrix.Identity.ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.World, TGCMatrix.Identity.ToMatrix());
             BackgroundColor = DefaultClearColor;
         }
     }

@@ -1,6 +1,8 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
+using SharpDX.Mathematics.Interop;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;
@@ -10,7 +12,7 @@ using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
-using Effect = Microsoft.DirectX.Direct3D.Effect;
+using Effect = SharpDX.Direct3D9.Effect;
 
 namespace TGC.Examples.ShadersExamples
 {
@@ -41,7 +43,8 @@ namespace TGC.Examples.ShadersExamples
         private string MyMediaDir;
         private string MyShaderDir;
         private TgcScene scene;
-        private Viewport View1, View2, View3, ViewF;
+        private RawViewport View1, View2, View3, ViewF;
+        private Light light;
 
         public PhongShading(string mediaDir, string shadersDir, TgcUserVars userVars, Panel modifiersPanel)
             : base(mediaDir, shadersDir, userVars, modifiersPanel)
@@ -86,39 +89,40 @@ namespace TGC.Examples.ShadersExamples
 
             Camera = new TgcRotationalCamera(new TGCVector3(20, 20, 0), 200, Input);
 
-            View1 = new Viewport();
+            View1 = new RawViewport();
             View1.X = 0;
             View1.Y = 0;
             View1.Width = 400;
             View1.Height = 250;
-            View1.MinZ = 0;
-            View1.MaxZ = 1;
+            View1.MinDepth = 0;
+            View1.MaxDepth = 1;
 
-            View2 = new Viewport();
+            View2 = new RawViewport();
             View2.X = 0;
             View2.Y = 250;
             View2.Width = 400;
             View2.Height = 250;
-            View2.MinZ = 0;
-            View2.MaxZ = 1;
+            View2.MinDepth = 0;
+            View2.MaxDepth = 1;
 
-            View3 = new Viewport();
+            View3 = new RawViewport();
             View3.X = 400;
             View3.Y = 0;
             View3.Width = 400;
             View3.Height = 250;
-            View3.MinZ = 0;
-            View3.MaxZ = 1;
+            View3.MinDepth = 0;
+            View3.MaxDepth = 1;
 
             ViewF = D3DDevice.Instance.Device.Viewport;
 
             // Creo la luz para el fixed pipeline
-            D3DDevice.Instance.Device.Lights[0].Type = LightType.Point;
-            D3DDevice.Instance.Device.Lights[0].Diffuse = Color.FromArgb(255, 255, 255, 255);
-            D3DDevice.Instance.Device.Lights[0].Specular = Color.FromArgb(255, 255, 255, 255);
-            D3DDevice.Instance.Device.Lights[0].Attenuation0 = 0.0f;
-            D3DDevice.Instance.Device.Lights[0].Range = 50000.0f;
-            D3DDevice.Instance.Device.Lights[0].Enabled = true;
+            light = new Light();
+            light.Type = LightType.Point;
+            light.Diffuse = Color.FromArgb(255, 255, 255, 255).ToColor4();
+            light.Specular = Color.FromArgb(255, 255, 255, 255).ToColor4();
+            light.Attenuation0 = 0.0f;
+            light.Range = 50000.0f;
+            D3DDevice.Instance.Device.EnableLight(0, true);
         }
 
         public override void Update()
@@ -177,10 +181,10 @@ namespace TGC.Examples.ShadersExamples
 
                 // 2- vista: fixed pipeline con iluminacion dinamica
                 D3DDevice.Instance.Device.Viewport = View2;
-                D3DDevice.Instance.Device.SetRenderState(RenderStates.Lighting, true);
-                D3DDevice.Instance.Device.SetRenderState(RenderStates.SpecularEnable, true);
-                D3DDevice.Instance.Device.Lights[0].Position = lightPosition;
-                D3DDevice.Instance.Device.Lights[0].Update();
+                D3DDevice.Instance.Device.SetRenderState(RenderState.Lighting, true);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.SpecularEnable, true);
+                light.Position = (SharpDX.Vector3)lightPosition;
+                D3DDevice.Instance.Device.SetLight(0, ref light);
 
                 D3DDevice.Instance.Device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
                 foreach (var m in scene.Meshes)
@@ -196,7 +200,7 @@ namespace TGC.Examples.ShadersExamples
 
                 // 3- vista: fixed pipeline con iluminacion estatica
                 D3DDevice.Instance.Device.Viewport = View3;
-                D3DDevice.Instance.Device.SetRenderState(RenderStates.Lighting, false);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.Lighting, false);
                 D3DDevice.Instance.Device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
                 foreach (var m in scene.Meshes)
                 {

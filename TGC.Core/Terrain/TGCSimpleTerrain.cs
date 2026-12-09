@@ -1,11 +1,11 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Drawing;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
 using TGC.Core.Shaders;
 using TGC.Core.Textures;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Core.Terrain
 {
@@ -96,13 +96,13 @@ namespace TGC.Core.Terrain
                 return;
 
             //Textura
-            effect.SetValue("texDiffuseMap", terrainTexture);
+            effect.SetTexture("texDiffuseMap", terrainTexture);
             TexturesManager.Instance.clear(1);
 
             TGCShaders.Instance.SetShaderMatrix(effect, TGCMatrix.Identity);
             D3DDevice.Instance.Device.VertexDeclaration = TGCShaders.Instance.VdecPositionTextured;
             effect.Technique = technique;
-            D3DDevice.Instance.Device.SetStreamSource(0, vbTerrain, 0);
+            D3DDevice.Instance.Device.SetStreamSource(0, vbTerrain, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
 
             //Render con shader
             effect.Begin(0);
@@ -140,7 +140,7 @@ namespace TGC.Core.Terrain
             Center = center;
 
             //Dispose de VertexBuffer anterior, si habia
-            if (vbTerrain != null && !vbTerrain.Disposed)
+            if (vbTerrain != null && !vbTerrain.IsDisposed)
             {
                 vbTerrain.Dispose();
             }
@@ -152,9 +152,7 @@ namespace TGC.Core.Terrain
 
             //Crear vertexBuffer
             totalVertices = 2 * 3 * (HeightmapData.GetLength(0) - 1) * (HeightmapData.GetLength(1) - 1);
-            vbTerrain = new VertexBuffer(typeof(CustomVertex.PositionTextured), totalVertices,
-                D3DDevice.Instance.Device,
-                Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
+            vbTerrain = new VertexBuffer(D3DDevice.Instance.Device, totalVertices * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
 
             //Cargar vertices
             var dataIdx = 0;
@@ -207,7 +205,7 @@ namespace TGC.Core.Terrain
         public void LoadTexture(string path)
         {
             //Dispose textura anterior, si habia
-            if (terrainTexture != null && !terrainTexture.Disposed)
+            if (terrainTexture != null && !terrainTexture.IsDisposed)
             {
                 terrainTexture.Dispose();
             }
@@ -215,7 +213,7 @@ namespace TGC.Core.Terrain
             //Rotar e invertir textura
             var b = (Bitmap)Image.FromFile(path);
             b.RotateFlip(RotateFlipType.Rotate90FlipX);
-            terrainTexture = Texture.FromBitmap(D3DDevice.Instance.Device, b, Usage.AutoGenerateMipMap, Pool.Managed);
+            terrainTexture = D3DExtensions.TextureFromBitmap(D3DDevice.Instance.Device, b, Usage.AutoGenerateMipMap, Pool.Managed);
         }
 
         /// <summary>

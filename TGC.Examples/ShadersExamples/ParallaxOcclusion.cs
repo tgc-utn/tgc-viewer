@@ -1,8 +1,9 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using SharpDX.DirectInput;
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -10,7 +11,7 @@ using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
-using Effect = Microsoft.DirectX.Direct3D.Effect;
+using Effect = SharpDX.Direct3D9.Effect;
 
 namespace TGC.Examples.ShadersExamples
 {
@@ -71,14 +72,14 @@ namespace TGC.Examples.ShadersExamples
             // parallax oclussion
             scene = loader.loadSceneFromFile(MediaDir + "ModelosTgc\\Piso\\Piso-Custom-TgcScene.xml");
 
-            g_pBaseTexture = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\wood.bmp");
-            g_pHeightmap = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\NM_four_height.tga");
+            g_pBaseTexture = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\wood.bmp");
+            g_pHeightmap = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\NM_four_height.tga");
 
-            g_pBaseTexture2 = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\stones.bmp");
-            g_pHeightmap2 = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\NM_height_stones.tga");
+            g_pBaseTexture2 = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\stones.bmp");
+            g_pHeightmap2 = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\NM_height_stones.tga");
 
-            g_pBaseTexture3 = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\rocks.jpg");
-            g_pHeightmap3 = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\NM_height_rocks.tga");
+            g_pBaseTexture3 = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\rocks.jpg");
+            g_pHeightmap3 = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\NM_height_rocks.tga");
 
             mesh = scene.Meshes[0];
             var adj = new int[mesh.D3dMesh.NumberFaces * 3];
@@ -87,7 +88,7 @@ namespace TGC.Examples.ShadersExamples
 
             //Cargar Shader
             string compilationErrors;
-            effect = Effect.FromFile(d3dDevice, MyShaderDir + "Parallax.fx", null, null, ShaderFlags.None, null, out compilationErrors);
+            effect = D3DExtensions.EffectFromFile(d3dDevice, MyShaderDir + "Parallax.fx", ShaderFlags.None, out compilationErrors);
             if (effect == null)
             {
                 throw new Exception("Error al cargar shader. Errores: " + compilationErrors);
@@ -145,18 +146,18 @@ namespace TGC.Examples.ShadersExamples
             {
                 case 0:
                 default:
-                    effect.SetValue("aux_Tex", g_pBaseTexture);
-                    effect.SetValue("height_map", g_pHeightmap);
+                    effect.SetTexture("aux_Tex", g_pBaseTexture);
+                    effect.SetTexture("height_map", g_pHeightmap);
                     break;
 
                 case 1:
-                    effect.SetValue("aux_Tex", g_pBaseTexture2);
-                    effect.SetValue("height_map", g_pHeightmap2);
+                    effect.SetTexture("aux_Tex", g_pBaseTexture2);
+                    effect.SetTexture("height_map", g_pHeightmap2);
                     break;
 
                 case 2:
-                    effect.SetValue("aux_Tex", g_pBaseTexture3);
-                    effect.SetValue("height_map", g_pHeightmap3);
+                    effect.SetTexture("aux_Tex", g_pBaseTexture3);
+                    effect.SetTexture("height_map", g_pHeightmap3);
                     break;
             }
             effect.SetValue("phong_lighting", phong);

@@ -1,4 +1,4 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -6,6 +6,7 @@ using System.IO;
 using System.Text;
 using System.Xml;
 using TGC.Core.BoundingVolumes;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.Textures;
@@ -232,7 +233,7 @@ namespace TGC.Core.SceneLoader
 
             //Color general
             var defaultColor = Color.White;
-            var defaultColorValue = ColorValue.FromColor(defaultColor);
+            var defaultColorValue = defaultColor.ToColor4();
             meshData.color = new[] { defaultColorValue.Red, defaultColorValue.Green, defaultColorValue.Blue };
 
             //Obtener datos del VertexBuffer
@@ -308,7 +309,7 @@ namespace TGC.Core.SceneLoader
 
             //Color general
             var defaultColor = Color.White;
-            var defaultColorValue = ColorValue.FromColor(defaultColor);
+            var defaultColorValue = defaultColor.ToColor4();
             meshData.color = new[] { defaultColorValue.Red, defaultColorValue.Green, defaultColorValue.Blue };
 
             //Obtener datos del VertexBuffer
@@ -409,7 +410,7 @@ namespace TGC.Core.SceneLoader
 
             //Color general
             var defaultColor = Color.White;
-            var defaultColorValue = ColorValue.FromColor(defaultColor);
+            var defaultColorValue = defaultColor.ToColor4();
             meshData.color = new[] { defaultColorValue.Red, defaultColorValue.Green, defaultColorValue.Blue };
 
             //Armar buffer de vertices, normales y coordenadas de textura, buscando similitudes de valores
@@ -517,24 +518,24 @@ namespace TGC.Core.SceneLoader
 
                 materialData.ambientColor = new[]
                 {
-                    tgcMaterial.AmbientColor.Red,
-                    tgcMaterial.AmbientColor.Green,
-                    tgcMaterial.AmbientColor.Blue,
-                    tgcMaterial.AmbientColor.Alpha
+                    tgcMaterial.Ambient.R,
+                    tgcMaterial.Ambient.G,
+                    tgcMaterial.Ambient.B,
+                    tgcMaterial.Ambient.A
                 };
                 materialData.diffuseColor = new[]
                 {
-                    tgcMaterial.DiffuseColor.Red,
-                    tgcMaterial.DiffuseColor.Green,
-                    tgcMaterial.DiffuseColor.Blue,
-                    tgcMaterial.DiffuseColor.Alpha
+                    tgcMaterial.Diffuse.R,
+                    tgcMaterial.Diffuse.G,
+                    tgcMaterial.Diffuse.B,
+                    tgcMaterial.Diffuse.A
                 };
                 materialData.specularColor = new[]
                 {
-                    tgcMaterial.SpecularColor.Red,
-                    tgcMaterial.SpecularColor.Green,
-                    tgcMaterial.SpecularColor.Blue,
-                    tgcMaterial.SpecularColor.Alpha
+                    tgcMaterial.Specular.R,
+                    tgcMaterial.Specular.G,
+                    tgcMaterial.Specular.B,
+                    tgcMaterial.Specular.A
                 };
                 materialData.opacity = 1f;
                 materialData.alphaBlendEnable = tgcMesh.AlphaBlendEnable;
@@ -567,24 +568,24 @@ namespace TGC.Core.SceneLoader
 
                     materialData.ambientColor = new[]
                     {
-                        tgcMaterial.AmbientColor.Red,
-                        tgcMaterial.AmbientColor.Green,
-                        tgcMaterial.AmbientColor.Blue,
-                        tgcMaterial.AmbientColor.Alpha
+                        tgcMaterial.Ambient.R,
+                        tgcMaterial.Ambient.G,
+                        tgcMaterial.Ambient.B,
+                        tgcMaterial.Ambient.A
                     };
                     materialData.diffuseColor = new[]
                     {
-                        tgcMaterial.DiffuseColor.Red,
-                        tgcMaterial.DiffuseColor.Green,
-                        tgcMaterial.DiffuseColor.Blue,
-                        tgcMaterial.DiffuseColor.Alpha
+                        tgcMaterial.Diffuse.R,
+                        tgcMaterial.Diffuse.G,
+                        tgcMaterial.Diffuse.B,
+                        tgcMaterial.Diffuse.A
                     };
                     materialData.specularColor = new[]
                     {
-                        tgcMaterial.SpecularColor.Red,
-                        tgcMaterial.SpecularColor.Green,
-                        tgcMaterial.SpecularColor.Blue,
-                        tgcMaterial.SpecularColor.Alpha
+                        tgcMaterial.Specular.R,
+                        tgcMaterial.Specular.G,
+                        tgcMaterial.Specular.B,
+                        tgcMaterial.Specular.A
                     };
                     materialData.opacity = 1f;
                     materialData.alphaBlendEnable = tgcMesh.AlphaBlendEnable;
@@ -1056,7 +1057,7 @@ namespace TGC.Core.SceneLoader
             var vertexElements = mesh1.RenderType == TgcMesh.MeshRenderType.VERTEX_COLOR
                 ? TgcSceneLoader.VertexColorVertexElements
                 : TgcSceneLoader.DiffuseMapVertexElements;
-            var mesh = new Mesh(triCount, vertexCount, MeshFlags.Managed, vertexElements,
+            var mesh = new D3DMesh(triCount, vertexCount, MeshFlags.Managed, vertexElements,
                 D3DDevice.Instance.Device);
 
             //VertexColor

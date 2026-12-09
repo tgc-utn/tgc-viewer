@@ -1,4 +1,4 @@
-﻿using Microsoft.DirectX;
+﻿using SharpDX;
 using System;
 
 namespace TGC.Core.Mathematica
@@ -40,7 +40,7 @@ namespace TGC.Core.Mathematica
         /// </summary>
         public static TGCPlane Zero
         {
-            get { return new TGCPlane(Plane.Empty); }
+            get { return new TGCPlane(new Plane()); }
         }
 
         /// <summary>
@@ -48,8 +48,8 @@ namespace TGC.Core.Mathematica
         /// </summary>
         public float A
         {
-            get { return this.dxPlane.A; }
-            set { this.dxPlane.A = value; }
+            get { return this.dxPlane.Normal.X; }
+            set { this.dxPlane.Normal.X = value; }
         }
 
         /// <summary>
@@ -57,8 +57,8 @@ namespace TGC.Core.Mathematica
         /// </summary>
         public float B
         {
-            get { return this.dxPlane.B; }
-            set { this.dxPlane.B = value; }
+            get { return this.dxPlane.Normal.Y; }
+            set { this.dxPlane.Normal.Y = value; }
         }
 
         /// <summary>
@@ -66,8 +66,8 @@ namespace TGC.Core.Mathematica
         /// </summary>
         public float C
         {
-            get { return this.dxPlane.C; }
-            set { this.dxPlane.C = value; }
+            get { return this.dxPlane.Normal.Z; }
+            set { this.dxPlane.Normal.Z = value; }
         }
 
         /// <summary>
@@ -86,7 +86,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A Single value that is the dot product of the plane and the vector.</returns>
         public float Dot(TGCVector3 v)
         {
-            return this.dxPlane.Dot(v);
+            return Plane.DotCoordinate(this.dxPlane, v);
         }
 
         /// <summary>
@@ -96,7 +96,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A Single value that is the dot product of the plane and the vector.</returns>
         public float Dot(TGCVector4 v)
         {
-            return this.dxPlane.Dot(v);
+            return Plane.Dot(this.dxPlane, v);
         }
 
         /// <summary>
@@ -140,7 +140,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCPlane constructed from the point and the normal.</returns>
         public static TGCPlane FromPointNormal(TGCVector3 point, TGCVector3 normal)
         {
-            return new TGCPlane(Plane.FromPointNormal(point, normal));
+            return new TGCPlane(new Plane(point, normal));
         }
 
         /// <summary>
@@ -152,7 +152,8 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCPlane constructed from the given points.</returns>
         public static TGCPlane FromPoints(TGCVector3 p1, TGCVector3 p2, TGCVector3 p3)
         {
-            return new TGCPlane(Plane.FromPoints(p1, p1, p3));
+            //Igual que D3DXPlaneFromPoints: la normal es (p2 - p1) x (p3 - p1) normalizada.
+            return FromPointNormal(p1, TGCVector3.Normalize(TGCVector3.Cross(p2 - p1, p3 - p1)));
         }
 
         /// <summary>
@@ -164,7 +165,10 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCVector3 that is the intersection between the specified plane and line.</returns>
         public static TGCVector3 IntersectLine(TGCPlane p, TGCVector3 v1, TGCVector3 v2)
         {
-            return new TGCVector3(Plane.IntersectLine(p.ToPlane(), v1, v2));
+            //Igual que D3DXPlaneIntersectLine: interseccion con la recta (no el segmento) que pasa por v1 y v2.
+            var direction = v2 - v1;
+            var t = (p.D + DotNormal(p, v1)) / DotNormal(p, direction);
+            return v1 - t * direction;
         }
 
         /// <summary>
@@ -172,7 +176,7 @@ namespace TGC.Core.Mathematica
         /// </summary>
         public void Normalize()
         {
-            this.dxPlane.Normalize();
+            this = Normalize(this);
         }
 
         /// <summary>
@@ -182,7 +186,9 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCPlane that represents the normal of the plane.</returns>
         public static TGCPlane Normalize(TGCPlane p)
         {
-            return new TGCPlane(Plane.Normalize(p.ToPlane()));
+            //Igual que D3DXPlaneNormalize: un plano con normal nula queda en cero.
+            var length = FastMath.Sqrt(p.A * p.A + p.B * p.B + p.C * p.C);
+            return length > 0 ? new TGCPlane(p.A / length, p.B / length, p.C / length, p.D / length) : new TGCPlane(0, 0, 0, 0);
         }
 
         /// <summary>
@@ -202,7 +208,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Value that is true if the objects are the same, or false if they are different.</returns>
         public static bool operator ==(TGCPlane left, TGCPlane right)
         {
-            return left.ToPlane() == right.ToPlane();
+            return left.A == right.A && left.B == right.B && left.C == right.C && left.D == right.D;
         }
 
         /// <summary>
@@ -213,7 +219,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Value that is true if the objects are different, or false if they are the same.</returns>
         public static bool operator !=(TGCPlane left, TGCPlane right)
         {
-            return left.ToPlane() != right.ToPlane();
+            return !(left == right);
         }
 
         /// <summary>
@@ -222,7 +228,7 @@ namespace TGC.Core.Mathematica
         /// <param name="s">Scale factor.</param>
         public void Scale(float s)
         {
-            this.dxPlane.Scale(s);
+            this.dxPlane = Plane.Multiply(this.dxPlane, s);
         }
 
         /// <summary>
@@ -233,7 +239,7 @@ namespace TGC.Core.Mathematica
         /// <returns>The Plane structure that represents the scaled plane.</returns>
         public static TGCPlane Scale(TGCPlane p, float s)
         {
-            return new TGCPlane(Plane.Scale(p.ToPlane(), s));
+            return new TGCPlane(Plane.Multiply(p.ToPlane(), s));
         }
 
         /// <summary>
@@ -251,7 +257,7 @@ namespace TGC.Core.Mathematica
         /// <param name="m">Source TGCMatrix, which contains the transformation values. This matrix must contain the inverse transpose of the transformation values.</param>
         public void Transform(TGCMatrix m)
         {
-            this.dxPlane.Transform(m.ToMatrix());
+            this = Transform(this, m);
         }
 
         /// <summary>
@@ -262,7 +268,10 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCPlane that represents the transformed plane.</returns>
         public static TGCPlane Transform(TGCPlane p, TGCMatrix m)
         {
-            return new TGCPlane(Plane.Transform(p.ToPlane(), m.ToMatrix()));
+            //Igual que D3DXPlaneTransform: el plano (a, b, c, d) multiplicado por la matriz, que tiene que ser la
+            //inversa transpuesta de la transformacion. Plane.Transform de SharpDX invierte la matriz por su cuenta.
+            var result = Vector4.Transform(new Vector4(p.A, p.B, p.C, p.D), m.ToMatrix());
+            return new TGCPlane(result.X, result.Y, result.Z, result.W);
         }
 
         /// <summary>

@@ -1,7 +1,8 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using System.Collections.Generic;
 using TGC.Core.BoundingVolumes;
 using TGC.Core.Collision;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -89,7 +90,7 @@ namespace TGC.Examples.Quake3Loader
 
             //Actualizar volumen del Frustum con nuevos valores de camara;
             //TODO: esto creo que ya lo hace solo el example en el preupdate.
-            frustum.updateVolume(TGCMatrix.FromMatrix(D3DDevice.Instance.Device.Transform.View), TGCMatrix.FromMatrix(D3DDevice.Instance.Device.Transform.Projection));
+            frustum.updateVolume(TGCMatrix.FromMatrix(D3DDevice.Instance.Device.GetTransform(TransformState.View)), TGCMatrix.FromMatrix(D3DDevice.Instance.Device.GetTransform(TransformState.Projection)));
 
             foreach (var nleaf in clusterVis)
             {
@@ -115,7 +116,7 @@ namespace TGC.Examples.Quake3Loader
 
             //TODO: No deberia manipular Matrix de DX.
             //Renderizar meshes visibles
-            mViewProj = TGCMatrix.FromMatrix(D3DDevice.Instance.Device.Transform.View * D3DDevice.Instance.Device.Transform.Projection);
+            mViewProj = TGCMatrix.FromMatrix(((SharpDX.Matrix)D3DDevice.Instance.Device.GetTransform(TransformState.View)) * D3DDevice.Instance.Device.GetTransform(TransformState.Projection));
             for (var i = 0; i < Meshes.Count; i++)
             {
                 //Ignonar si no está habilitada
@@ -162,8 +163,8 @@ namespace TGC.Examples.Quake3Loader
 
             var fx = shader.Fx;
             fx.Technique = "tec0";
-            fx.SetValue("g_mWorld", TGCMatrix.Identity);
-            fx.SetValue("g_mViewProj", mViewProj);
+            fx.SetMatrix("g_mWorld", TGCMatrix.Identity);
+            fx.SetMatrix("g_mViewProj", mViewProj);
             fx.SetValue("g_time", time);
 
             TGCTexture originalTexture = null;

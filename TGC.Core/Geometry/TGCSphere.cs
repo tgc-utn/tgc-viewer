@@ -1,8 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using TGC.Core.BoundingVolumes;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -422,12 +423,12 @@ namespace TGC.Core.Geometry
                 return;
             }
 
-            if (indexBuffer != null && !indexBuffer.Disposed)
+            if (indexBuffer != null && !indexBuffer.IsDisposed)
             {
                 indexBuffer.Dispose();
             }
 
-            if (vertexBuffer != null && !vertexBuffer.Disposed)
+            if (vertexBuffer != null && !vertexBuffer.IsDisposed)
             {
                 vertexBuffer.Dispose();
             }
@@ -484,14 +485,10 @@ namespace TGC.Core.Geometry
             VertexCount = vertices.Count;
             TriangleCount = indices.Count / 3;
 
-            vertexBuffer = new VertexBuffer(typeof(Vertex.PositionColoredTexturedNormal), VertexCount,
-                D3DDevice.Instance.Device,
-                Usage.Dynamic | Usage.WriteOnly, Vertex.PositionColoredTexturedNormal.Format, Pool.Default);
+            vertexBuffer = new VertexBuffer(D3DDevice.Instance.Device, VertexCount * SharpDX.Utilities.SizeOf<Vertex.PositionColoredTexturedNormal>(), Usage.Dynamic | Usage.WriteOnly, Vertex.PositionColoredTexturedNormal.Format, Pool.Default);
             vertexBuffer.SetData(vertices.ToArray(), 0, LockFlags.None);
 
-            indexBuffer = new IndexBuffer(typeof(int), indices.Count, D3DDevice.Instance.Device,
-                Usage.Dynamic | Usage.WriteOnly,
-                Pool.Default);
+            indexBuffer = new IndexBuffer(D3DDevice.Instance.Device, indices.Count * sizeof(int), Usage.Dynamic | Usage.WriteOnly, Pool.Default, false);
             indexBuffer.SetData(indices.ToArray(), 0, LockFlags.None);
 
             mustUpdate = false;
@@ -755,12 +752,12 @@ namespace TGC.Core.Geometry
             Effect.Technique = Technique;
 
             D3DDevice.Instance.Device.VertexDeclaration = Vertex.PositionColoredTexturedNormalDeclaration;
-            D3DDevice.Instance.Device.SetStreamSource(0, vertexBuffer, 0);
+            D3DDevice.Instance.Device.SetStreamSource(0, vertexBuffer, 0, SharpDX.Utilities.SizeOf<Vertex.PositionColoredTexturedNormal>());
             var oldIndex = D3DDevice.Instance.Device.Indices;
             D3DDevice.Instance.Device.Indices = indexBuffer;
 
             //Render con shader
-            RenderWithFill(D3DDevice.Instance.Device.RenderState.FillMode);
+            RenderWithFill(((FillMode)D3DDevice.Instance.Device.GetRenderState(RenderState.FillMode)));
 
             if (RenderEdges)
             {
@@ -773,7 +770,7 @@ namespace TGC.Core.Geometry
                     Effect.Technique = TGCShaders.T_POSITION_COLORED;
                 }
 
-                RenderWithFill(FillMode.WireFrame);
+                RenderWithFill(FillMode.Wireframe);
             }
 
             //Desactivar AlphaBlend
@@ -789,16 +786,16 @@ namespace TGC.Core.Geometry
 
         protected void RenderWithFill(FillMode fillmode)
         {
-            var old = D3DDevice.Instance.Device.RenderState.FillMode;
-            D3DDevice.Instance.Device.RenderState.FillMode = fillmode;
+            var old = ((FillMode)D3DDevice.Instance.Device.GetRenderState(RenderState.FillMode));
+            D3DDevice.Instance.Device.SetRenderState(RenderState.FillMode, fillmode);
 
             Effect.Begin(0);
             Effect.BeginPass(0);
-            D3DDevice.Instance.Device.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, VertexCount, 0,
+            D3DDevice.Instance.Device.DrawIndexedPrimitive(PrimitiveType.TriangleList, 0, 0, VertexCount, 0,
                 TriangleCount);
             Effect.EndPass();
             Effect.End();
-            D3DDevice.Instance.Device.RenderState.FillMode = old;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.FillMode, old);
         }
 
         /// <summary>
@@ -808,8 +805,8 @@ namespace TGC.Core.Geometry
         {
             if (AlphaBlendEnable)
             {
-                D3DDevice.Instance.Device.RenderState.AlphaTestEnable = true;
-                D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = true;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaTestEnable, true);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, true);
             }
         }
 
@@ -818,8 +815,8 @@ namespace TGC.Core.Geometry
         /// </summary>
         protected void ResetAlphaBlend()
         {
-            D3DDevice.Instance.Device.RenderState.AlphaTestEnable = false;
-            D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = false;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaTestEnable, false);
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, false);
         }
 
         /// <summary>
@@ -833,12 +830,12 @@ namespace TGC.Core.Geometry
                 Texture = null;
             }
 
-            if (vertexBuffer != null && !vertexBuffer.Disposed)
+            if (vertexBuffer != null && !vertexBuffer.IsDisposed)
             {
                 vertexBuffer.Dispose();
             }
 
-            if (indexBuffer != null && !indexBuffer.Disposed)
+            if (indexBuffer != null && !indexBuffer.IsDisposed)
             {
                 indexBuffer.Dispose();
             }

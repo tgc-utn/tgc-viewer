@@ -1,8 +1,9 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using SharpDX.DirectInput;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -74,9 +75,9 @@ namespace TGC.Examples.Others
             ClearTextures();
 
             //Cargar variables shader
-            mesh.Effect.SetValue("ambientColor", ColorValue.FromColor(Color.Gray));
-            mesh.Effect.SetValue("diffuseColor", ColorValue.FromColor(Color.LightBlue));
-            mesh.Effect.SetValue("specularColor", ColorValue.FromColor(Color.White));
+            mesh.Effect.SetVector("ambientColor", Color.Gray.ToColor4());
+            mesh.Effect.SetVector("diffuseColor", Color.LightBlue.ToColor4());
+            mesh.Effect.SetVector("specularColor", Color.White.ToColor4());
             mesh.Effect.SetValue("specularExp", 10f);
             mesh.Effect.SetValue("lightPosition", lightPos);
             mesh.Effect.SetValue("eyePosition", TGCVector3.TGCVector3ToFloat4Array(Camera.Position));

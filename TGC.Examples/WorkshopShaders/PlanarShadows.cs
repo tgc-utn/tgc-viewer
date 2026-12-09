@@ -1,7 +1,8 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;
@@ -103,7 +104,7 @@ namespace TGC.Examples.WorkshopShaders
 
             time += ElapsedTime;
             // animo la pos del avion
-            float alfa = -time * Geometry.DegreeToRadian(115.0f);
+            float alfa = -time * FastMath.ToRad(115.0f);
             avion.Position = new TGCVector3(80f * (float)Math.Cos(alfa), 20 - 20 * (float)Math.Sin(alfa), 80f * (float)Math.Sin(alfa));
             dir_avion = new TGCVector3(-(float)Math.Sin(alfa), 0, (float)Math.Cos(alfa));
             avion.Transform = CalcularMatriz(avion.Position, avion.Scale, dir_avion);
@@ -120,12 +121,12 @@ namespace TGC.Examples.WorkshopShaders
             scene.Meshes[0].Render();
 
             // dibujo las sombra del avion sobre el piso
-            effect.SetValue("matViewProj", d3dDevice.Transform.View * d3dDevice.Transform.Projection);
-            effect.SetValue("g_vLightPos", new TGCVector4(g_LightPos.X, g_LightPos.Y, g_LightPos.Z, 1));
-            d3dDevice.RenderState.ZBufferEnable = false;
+            effect.SetMatrix("matViewProj", ((SharpDX.Matrix)d3dDevice.GetTransform(TransformState.View)) * d3dDevice.GetTransform(TransformState.Projection));
+            effect.SetVector("g_vLightPos", new TGCVector4(g_LightPos.X, g_LightPos.Y, g_LightPos.Z, 1));
+            d3dDevice.SetRenderState(RenderState.ZEnable, false);
             avion.Technique = "RenderShadows";
             avion.Render();
-            d3dDevice.RenderState.ZBufferEnable = true;
+            d3dDevice.SetRenderState(RenderState.ZEnable, true);
 
             // avion
             avion.Technique = "RenderScene";

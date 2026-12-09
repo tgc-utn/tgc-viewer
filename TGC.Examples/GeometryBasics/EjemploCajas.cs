@@ -1,4 +1,4 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Drawing;
 using System.Windows.Forms;
 using TGC.Core.Direct3D;
@@ -110,7 +110,7 @@ namespace TGC.Examples.GeometryBasics
 
             //Rotacion, converitr a radianes
             var rotaion = rotationModifier.Value;
-            box.Rotation = new TGCVector3(Geometry.DegreeToRadian(rotaion.X), Geometry.DegreeToRadian(rotaion.Y), Geometry.DegreeToRadian(rotaion.Z));
+            box.Rotation = new TGCVector3(FastMath.ToRad(rotaion.X), FastMath.ToRad(rotaion.Y), FastMath.ToRad(rotaion.Z));
 
             //Offset y Tiling de textura
             box.UVOffset = offsetModifier.Value;

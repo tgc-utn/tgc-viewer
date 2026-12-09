@@ -1,7 +1,8 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Examples.Camara;
@@ -74,15 +75,15 @@ namespace TGC.Examples.DirectX
         /// <summary>
         ///     Formato de vertice customizado
         /// </summary>
-        private readonly VertexFormats MyCustomVertexFormat =
-            VertexFormats.Position | //Position
-            VertexFormats.Normal | //Normal
-            VertexFormats.Diffuse | //Color
-            VertexFormats.Texture0 | //texcoord0
-            VertexFormats.Texture1 | //texcoord1
-            VertexFormats.Texture2 | //texcoord2
-            VertexFormats.Texture3 | //auxValue1 (se mandan como coordenadas de textura float3)
-            VertexFormats.Texture4 //auxValue2 (se mandan como coordenadas de textura float3)
+        private readonly VertexFormat MyCustomVertexFormat =
+            VertexFormat.Position | //Position
+            VertexFormat.Normal | //Normal
+            VertexFormat.Diffuse | //Color
+            VertexFormat.Texture0 | //texcoord0
+            VertexFormat.Texture1 | //texcoord1
+            VertexFormat.Texture2 | //texcoord2
+            VertexFormat.Texture3 | //auxValue1 (se mandan como coordenadas de textura float3)
+            VertexFormat.Texture4 //auxValue2 (se mandan como coordenadas de textura float3)
             ;
 
         private float acumTime;
@@ -125,8 +126,7 @@ namespace TGC.Examples.DirectX
             //Crear un VertexBuffer con 8 vertices (los 8 extremos de la caja)
             vertexCount = 8;
             vertexData = new MyCustomVertex[vertexCount];
-            vertexBuffer = new VertexBuffer(typeof(MyCustomVertex), vertexCount, D3DDevice.Instance.Device,
-                Usage.Dynamic | Usage.WriteOnly, MyCustomVertexFormat, Pool.Default);
+            vertexBuffer = new VertexBuffer(D3DDevice.Instance.Device, vertexCount * SharpDX.Utilities.SizeOf<MyCustomVertex>(), Usage.Dynamic | Usage.WriteOnly, MyCustomVertexFormat, Pool.Default);
 
             //Llenar array con los 8 vertices de la caja
             //La normal se carga combinando la direccion de las 3 caras que toca
@@ -158,8 +158,7 @@ namespace TGC.Examples.DirectX
             triangleCount = indexCount / 3;
             var indexData = new short[indexCount];
             var iIdx = 0;
-            indexBuffer = new IndexBuffer(typeof(short), indexCount, D3DDevice.Instance.Device, Usage.None,
-                Pool.Default);
+            indexBuffer = new IndexBuffer(D3DDevice.Instance.Device, indexCount * sizeof(short), Usage.None, Pool.Default, true);
 
             //Diagrama de caja (con un poco de imaginacion):
             /*
@@ -230,8 +229,7 @@ namespace TGC.Examples.DirectX
             //Cargar shader customizado para este ejemplo
             var shaderPath = ShadersDir + "EjemploBoxDirectX.fx";
             string compilationErrors;
-            effect = Effect.FromFile(D3DDevice.Instance.Device, shaderPath, null, null, ShaderFlags.None, null,
-                out compilationErrors);
+            effect = D3DExtensions.EffectFromFile(D3DDevice.Instance.Device, shaderPath, ShaderFlags.None, out compilationErrors);
             if (effect == null)
             {
                 throw new Exception("Error al cargar shader: " + shaderPath + ". Errores: " + compilationErrors);
@@ -241,9 +239,9 @@ namespace TGC.Examples.DirectX
             effect.Technique = "EjemploBoxDirectX";
 
             //Cargamos 3 texturas cualquiera para mandar al shader
-            texture0 = TextureLoader.FromFile(D3DDevice.Instance.Device, MediaDir + "Texturas\\BM_DiffuseMap_pared.jpg");
-            texture1 = TextureLoader.FromFile(D3DDevice.Instance.Device, MediaDir + "Texturas\\BM_NormalMap.jpg");
-            texture2 = TextureLoader.FromFile(D3DDevice.Instance.Device, MediaDir + "Texturas\\efecto_alarma.png");
+            texture0 = Texture.FromFile(D3DDevice.Instance.Device, MediaDir + "Texturas\\BM_DiffuseMap_pared.jpg");
+            texture1 = Texture.FromFile(D3DDevice.Instance.Device, MediaDir + "Texturas\\BM_NormalMap.jpg");
+            texture2 = Texture.FromFile(D3DDevice.Instance.Device, MediaDir + "Texturas\\efecto_alarma.png");
 
             dir = 1;
 
@@ -283,7 +281,7 @@ namespace TGC.Examples.DirectX
             D3DDevice.Instance.Device.VertexDeclaration = vertexDeclaration;
 
             //Cargar vertexBuffer e indexBuffer
-            D3DDevice.Instance.Device.SetStreamSource(0, vertexBuffer, 0);
+            D3DDevice.Instance.Device.SetStreamSource(0, vertexBuffer, 0, SharpDX.Utilities.SizeOf<MyCustomVertex>());
             D3DDevice.Instance.Device.Indices = indexBuffer;
 
             //Arrancar shader
@@ -291,20 +289,20 @@ namespace TGC.Examples.DirectX
             effect.BeginPass(0);
 
             //Cargar matrices en shader
-            var matWorldView = D3DDevice.Instance.Device.Transform.View;
-            var matWorldViewProj = matWorldView * D3DDevice.Instance.Device.Transform.Projection;
-            effect.SetValue("matWorld", TGCMatrix.Identity.ToMatrix());
-            effect.SetValue("matWorldView", matWorldView);
-            effect.SetValue("matWorldViewProj", matWorldViewProj);
-            effect.SetValue("matInverseTransposeWorld", TGCMatrix.Identity.ToMatrix());
+            SharpDX.Matrix matWorldView = D3DDevice.Instance.Device.GetTransform(TransformState.View);
+            var matWorldViewProj = matWorldView * D3DDevice.Instance.Device.GetTransform(TransformState.Projection);
+            effect.SetMatrix("matWorld", TGCMatrix.Identity.ToMatrix());
+            effect.SetMatrix("matWorldView", matWorldView);
+            effect.SetMatrix("matWorldViewProj", matWorldViewProj);
+            effect.SetMatrix("matInverseTransposeWorld", TGCMatrix.Identity.ToMatrix());
 
             //Cargar las 3 texturas en el shader
-            effect.SetValue("tex0", texture0);
-            effect.SetValue("tex1", texture1);
-            effect.SetValue("tex2", texture2);
+            effect.SetTexture("tex0", texture0);
+            effect.SetTexture("tex1", texture1);
+            effect.SetTexture("tex2", texture2);
 
             //Dibujar los triangulos haciendo uso del indexBuffer
-            D3DDevice.Instance.Device.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, indexCount, 0,
+            D3DDevice.Instance.Device.DrawIndexedPrimitive(PrimitiveType.TriangleList, 0, 0, indexCount, 0,
                 triangleCount);
 
             //Finalizar shader

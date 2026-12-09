@@ -1,13 +1,13 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.DirectX
 {
@@ -38,13 +38,14 @@ namespace TGC.Examples.DirectX
         private float angleX;
         private float angleY;
         private float angleZ;
-        private Mesh lightBulb;
+        private Light light;
+        private D3DMesh lightBulb;
         private TGCVector3 lightVectorToCenter;
         private CustomVertex.PositionColored[] lightVectorVB;
         private Material material;
-        private Mesh SelectedMesh;
+        private D3DMesh SelectedMesh;
         private CustomVertex.PositionColored[] selectedNormalVB;
-        private Mesh teapotMesh, faceMesh;
+        private D3DMesh teapotMesh, faceMesh;
         private CustomVertex.PositionColored[] teapotMeshNormalsVB;
 
         public DirectXLight(string mediaDir, string shadersDir, TgcUserVars userVars, Panel modifiersPanel)
@@ -63,15 +64,16 @@ namespace TGC.Examples.DirectX
             material = new Material();
 
             //Crear una fuente de luz direccional en la posicion 0.
-            D3DDevice.Instance.Device.Lights[0].Type = LightType.Directional;
-            D3DDevice.Instance.Device.Lights[0].Diffuse = Color.White;
-            D3DDevice.Instance.Device.Lights[0].Ambient = Color.White;
-            D3DDevice.Instance.Device.Lights[0].Specular = Color.White;
-            D3DDevice.Instance.Device.Lights[0].Range = 1000;
-            D3DDevice.Instance.Device.Lights[0].Enabled = true;
+            light = new Light();
+            light.Type = LightType.Directional;
+            light.Diffuse = Color.White.ToColor4();
+            light.Ambient = Color.White.ToColor4();
+            light.Specular = Color.White.ToColor4();
+            light.Range = 1000;
+            D3DDevice.Instance.Device.EnableLight(0, true);
 
             //Habilitar esquema de Iluminacion Dinamica
-            D3DDevice.Instance.Device.RenderState.Lighting = true;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.Lighting, true);
 
             //Configurar camara rotacional
             Camera = new TgcRotationalCamera(TGCVector3.Empty, 15f, Input);
@@ -134,11 +136,10 @@ namespace TGC.Examples.DirectX
             var LightRotationMatrix = TGCMatrix.Identity;
             LightRotationMatrix *= TGCMatrix.Translation(lightDistance, 0, 0);
             LightRotationMatrix *= TGCMatrix.RotationYawPitchRoll(angleX, angleY, angleZ);
-            D3DDevice.Instance.Device.Lights[0].Position = TGCVector3.TransformCoordinate(TGCVector3.Empty, LightRotationMatrix);
-            lightVectorToCenter = new TGCVector3(D3DDevice.Instance.Device.Lights[0].Position);
-            D3DDevice.Instance.Device.Lights[0].Direction = -D3DDevice.Instance.Device.Lights[0].Position;
-            D3DDevice.Instance.Device.Lights[0].Direction.Normalize();
-            D3DDevice.Instance.Device.Lights[0].Update();
+            lightVectorToCenter = TGCVector3.TransformCoordinate(TGCVector3.Empty, LightRotationMatrix);
+            light.Position = (SharpDX.Vector3)lightVectorToCenter;
+            light.Direction = (SharpDX.Vector3)(-lightVectorToCenter);
+            D3DDevice.Instance.Device.SetLight(0, ref light);
 
             //Poner el vertex buffer de la linea que muestra la direccion de la luz.
             lightVectorVB[0].Position = lightVectorToCenter;
@@ -147,37 +148,37 @@ namespace TGC.Examples.DirectX
             lightVectorVB[1].Color = Color.Blue.ToArgb();
 
             //Variar el color del material
-            material.Ambient = ambientModifier.Value;
-            material.Diffuse = diffuseModifier.Value;
-            material.Specular = specularModifier.Value;
+            material.Ambient = ambientModifier.Value.ToColor4();
+            material.Diffuse = diffuseModifier.Value.ToColor4();
+            material.Specular = specularModifier.Value.ToColor4();
 
-            material.SpecularSharpness = specularSharpnessModifier.Value;
+            material.Power = specularSharpnessModifier.Value;
 
             D3DDevice.Instance.Device.Material = material;
 
             switch (shaderModeModifier.Value.ToString())
             {
                 case "Gouraud":
-                    D3DDevice.Instance.Device.RenderState.ShadeMode = ShadeMode.Gouraud;
+                    D3DDevice.Instance.Device.SetRenderState(RenderState.ShadeMode, ShadeMode.Gouraud);
                     break;
 
                 case "Flat":
-                    D3DDevice.Instance.Device.RenderState.ShadeMode = ShadeMode.Flat;
+                    D3DDevice.Instance.Device.SetRenderState(RenderState.ShadeMode, ShadeMode.Flat);
                     break;
             }
 
-            D3DDevice.Instance.Device.RenderState.SpecularEnable = specularEnabledModifier.Value;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.SpecularEnable, specularEnabledModifier.Value);
 
-            D3DDevice.Instance.Device.RenderState.ColorVertex = true;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.ColorVertex, true);
 
             //Habilito o deshabilito el backface culling.
             if (backFaceCullModifier.Value)
             {
-                D3DDevice.Instance.Device.RenderState.CullMode = Cull.CounterClockwise;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.CullMode, Cull.Counterclockwise);
             }
             else
             {
-                D3DDevice.Instance.Device.RenderState.CullMode = Cull.None;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.CullMode, Cull.None);
             }
 
             //Selecciono el mesh y el vertex buffer del modelo.
@@ -194,8 +195,8 @@ namespace TGC.Examples.DirectX
                     break;
             }
 
-            D3DDevice.Instance.Device.RenderState.Lighting = true;
-            D3DDevice.Instance.Device.Transform.World = TGCMatrix.Identity.ToMatrix();
+            D3DDevice.Instance.Device.SetRenderState(RenderState.Lighting, true);
+            D3DDevice.Instance.Device.SetTransform(TransformState.World, TGCMatrix.Identity.ToMatrix());
 
             //Renderizar malla
             SelectedMesh.DrawSubset(0);
@@ -203,32 +204,32 @@ namespace TGC.Examples.DirectX
             //Para dibujar el wireframe se desabilita la luz y se pone el fill mode en modo wireframe.
             if (wireframeModifier.Value)
             {
-                D3DDevice.Instance.Device.RenderState.FillMode = FillMode.WireFrame;
-                D3DDevice.Instance.Device.RenderState.Lighting = false;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.FillMode, FillMode.Wireframe);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.Lighting, false);
 
                 SelectedMesh.DrawSubset(0);
 
-                D3DDevice.Instance.Device.RenderState.FillMode = FillMode.Solid;
-                D3DDevice.Instance.Device.RenderState.Lighting = true;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.FillMode, FillMode.Solid);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.Lighting, true);
             }
 
-            D3DDevice.Instance.Device.Transform.World = TGCMatrix.Identity.ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.World, TGCMatrix.Identity.ToMatrix());
 
-            D3DDevice.Instance.Device.RenderState.Lighting = false;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.Lighting, false);
 
             //Dibujo la linea que va desde la luz al centro.
             D3DDevice.Instance.Device.VertexFormat = CustomVertex.PositionColored.Format;
 
             D3DDevice.Instance.Device.DrawUserPrimitives(PrimitiveType.LineList, 1, lightVectorVB);
 
-            D3DDevice.Instance.Device.Transform.World = TGCMatrix.Identity.ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.World, TGCMatrix.Identity.ToMatrix());
 
             //Dibujo las normales si estan habilitadas y si es la tetera.
             if (selectedNormalVB != null && normalesModifier.Value)
                 D3DDevice.Instance.Device.DrawUserPrimitives(PrimitiveType.LineList, selectedNormalVB.Length / 2, selectedNormalVB);
 
             //Traslado y renderizo la esfera que hace de lampara.
-            D3DDevice.Instance.Device.Transform.World *= TGCMatrix.Translation(lightVectorToCenter).ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.World, TGCMatrix.FromMatrix(D3DDevice.Instance.Device.GetTransform(TransformState.World)) * TGCMatrix.Translation(lightVectorToCenter));
             lightBulb.DrawSubset(0);
 
             PostRender();
@@ -237,18 +238,18 @@ namespace TGC.Examples.DirectX
         private void createMeshes()
         {
             //Crear Teapot
-            teapotMesh = Mesh.Teapot(D3DDevice.Instance.Device);
+            teapotMesh = D3DMesh.Teapot(D3DDevice.Instance.Device);
             teapotMesh.ComputeNormals();
 
             //Cargar cara
-            faceMesh = Mesh.FromFile(MediaDir + "ModelosX" + "\\" + "Cara.x", MeshFlags.Managed, D3DDevice.Instance.Device);
+            faceMesh = D3DMesh.FromFile(MediaDir + "ModelosX" + "\\" + "Cara.x", MeshFlags.Managed, D3DDevice.Instance.Device);
             faceMesh.ComputeNormals();
 
             //El vertex buffer con la linea que apunta a la direccion de la luz.
             lightVectorVB = new CustomVertex.PositionColored[2];
 
             //Obtener los vertices para obtener las normales de la tetera.
-            var verts = (CustomVertex.PositionNormal[])teapotMesh.VertexBuffer.Lock(0, typeof(CustomVertex.PositionNormal), LockFlags.None, teapotMesh.NumberVertices);
+            var verts = (CustomVertex.PositionNormal[])teapotMesh.LockVertexBuffer(typeof(CustomVertex.PositionNormal), LockFlags.None, teapotMesh.NumberVertices);
 
             //El vertex buffer que tiene las lineas de las normales de la tetera;
             teapotMeshNormalsVB = new CustomVertex.PositionColored[verts.Length * 2];
@@ -264,10 +265,10 @@ namespace TGC.Examples.DirectX
             }
 
             //Libero el vertex buffer.
-            teapotMesh.VertexBuffer.Unlock();
+            teapotMesh.UnlockVertexBuffer();
 
             //Creo el mesh que representa el foco de luz.
-            lightBulb = Mesh.Sphere(D3DDevice.Instance.Device, 0.5f, 10, 10);
+            lightBulb = D3DMesh.Sphere(D3DDevice.Instance.Device, 0.5f, 10, 10);
         }
 
         public override void Dispose()

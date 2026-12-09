@@ -1,11 +1,11 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using TGC.Core.BoundingVolumes;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
 using TGC.Core.Shaders;
 using TGC.Core.Textures;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Core.Geometry
 {
@@ -329,8 +329,8 @@ namespace TGC.Core.Geometry
         {
             if (AlphaBlendEnable)
             {
-                D3DDevice.Instance.Device.RenderState.AlphaTestEnable = true;
-                D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = true;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaTestEnable, true);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, true);
             }
         }
 
@@ -339,8 +339,8 @@ namespace TGC.Core.Geometry
         /// </summary>
         protected void resetAlphaBlend()
         {
-            D3DDevice.Instance.Device.RenderState.AlphaTestEnable = false;
-            D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = false;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaTestEnable, false);
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, false);
         }
 
         /// <summary>

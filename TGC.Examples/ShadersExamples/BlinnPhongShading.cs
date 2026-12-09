@@ -1,7 +1,8 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;
@@ -49,7 +50,7 @@ namespace TGC.Examples.ShadersExamples
             InitializePlanes();
             InitializeLightBox();
 
-            D3DDevice.Instance.Device.RenderState.CullMode = Cull.CounterClockwise;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.CullMode, Cull.Counterclockwise);
 
             BackgroundColor = Color.DarkGray;
 
@@ -60,9 +61,9 @@ namespace TGC.Examples.ShadersExamples
         {
             lightBox.Transform = TGCMatrix.Translation(lightPositionModifier.Value);
 
-            effect.SetValue("ambientColor", ColorValue.FromColor(ambientColorModifier.Value));
-            effect.SetValue("diffuseColor", ColorValue.FromColor(diffuseColorModifier.Value));
-            effect.SetValue("specularColor", ColorValue.FromColor(specularColorModifier.Value));
+            effect.SetVector("ambientColor", ambientColorModifier.Value.ToColor4());
+            effect.SetVector("diffuseColor", diffuseColorModifier.Value.ToColor4());
+            effect.SetVector("specularColor", specularColorModifier.Value.ToColor4());
             effect.SetValue("KAmbient", ambientModifier.Value);
             effect.SetValue("KDiffuse", diffuseModifier.Value);
             effect.SetValue("KSpecular", specularModifier.Value);

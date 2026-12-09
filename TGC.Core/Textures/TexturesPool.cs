@@ -1,5 +1,5 @@
 ﻿using System.Collections.Generic;
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 
 namespace TGC.Core.Textures
 {
@@ -44,7 +44,7 @@ namespace TGC.Core.Textures
                 var newItem = new PoolItem();
                 if (d3dTexture == null)
                 {
-                    d3dTexture = TextureLoader.FromFile(d3dDevice, filePath);
+                    d3dTexture = Texture.FromFile(d3dDevice, filePath);
                 }
 
                 newItem.Texture = d3dTexture;
@@ -68,7 +68,7 @@ namespace TGC.Core.Textures
             foreach (var entry in texturesPool)
             {
                 var item = entry.Value;
-                if (item.Texture != null && !item.Texture.Disposed)
+                if (item.Texture != null && !item.Texture.IsDisposed)
                 {
                     textures.Add(item);
                 }
@@ -94,7 +94,7 @@ namespace TGC.Core.Textures
                 if (item.References <= 0)
                 {
                     //Dispose real de textura de DirectX
-                    if (item.Texture != null && !item.Texture.Disposed)
+                    if (item.Texture != null && !item.Texture.IsDisposed)
                     {
                         item.Texture.Dispose();
                     }
@@ -116,7 +116,7 @@ namespace TGC.Core.Textures
             foreach (var entry in texturesPool)
             {
                 var item = entry.Value;
-                if (item.Texture != null && !item.Texture.Disposed)
+                if (item.Texture != null && !item.Texture.IsDisposed)
                 {
                     item.Texture.Dispose();
                 }

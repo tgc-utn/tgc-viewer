@@ -1,8 +1,9 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
+using SharpDX.Mathematics.Interop;
 using System.Drawing;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using TGC.Core.Direct3D;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
 using TGC.Core.Shaders;
@@ -11,7 +12,6 @@ using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.WorkshopShaders
 {
@@ -49,7 +49,7 @@ namespace TGC.Examples.WorkshopShaders
         private VertexBuffer quadVertexBuffer;
         private VertexBuffer particulasVertexBuffer;
         private CustomVertex.PositionColored[] particulas;
-        private float[] fila;
+        private RawVector4[] fila;
         private float esferaRadio;
 
         public GPUCompute(string mediaDir, string shadersDir, TgcUserVars userVars, Panel modifiersPanel)
@@ -78,8 +78,8 @@ namespace TGC.Examples.WorkshopShaders
             scene.DisposeAll();
 
             effect = TGCShaders.Instance.LoadEffect(ShadersDir + "WorkshopShaders\\GPUcompute.fx");
-            heightmap = TextureLoader.FromFile(d3dDevice, heightmapPath);
-            effect.SetValue("height_map", heightmap);
+            heightmap = Texture.FromFile(d3dDevice, heightmapPath);
+            effect.SetTexture("height_map", heightmap);
             effect.SetValue("map_size", mapSize);
             effect.SetValue("map_desf", 0.5f / mapSize);
             effect.SetValue("currentScaleXZ", SCALE_XZ);
@@ -91,8 +91,8 @@ namespace TGC.Examples.WorkshopShaders
             //Mirando desde arriba, inclinada unos 45 grados.
             ((TgcRotationalCamera)Camera).DiffY = 0.8f * FastMath.PI;
             //Se aleja el far plane porque las esferas empiezan muy alto.
-            d3dDevice.Transform.Projection = TGCMatrix.PerspectiveFovLH(D3DDevice.Instance.FieldOfView, D3DDevice.Instance.AspectRatio,
-                D3DDevice.Instance.ZNearPlaneDistance, 40000f).ToMatrix();
+            d3dDevice.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(D3DDevice.Instance.FieldOfView, D3DDevice.Instance.AspectRatio,
+                D3DDevice.Instance.ZNearPlaneDistance, 40000f).ToMatrix());
 
             //Texturas de punto flotante para velocidad y posicion, y una copia en memoria del sistema para leer posiciones.
             velocidad = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A32B32G32R32F, Pool.Default);
@@ -100,7 +100,7 @@ namespace TGC.Examples.WorkshopShaders
             posicion = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A32B32G32R32F, Pool.Default);
             posicionOut = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A32B32G32R32F, Pool.Default);
             tempPosicion = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.None, Format.A32B32G32R32F, Pool.SystemMemory);
-            depthStencil = d3dDevice.CreateDepthStencilSurface(MAX_DS, MAX_DS, DepthFormat.D24S8, MultiSampleType.None, 0, true);
+            depthStencil = d3dDevice.CreateDepthStencilSurface(MAX_DS, MAX_DS, Format.D24S8, MultisampleType.None, 0, true);
 
             //2 triangulos que cubren todo el render target, con las posiciones ya transformadas.
             CustomVertex.PositionTextured[] vertices =
@@ -110,12 +110,12 @@ namespace TGC.Examples.WorkshopShaders
                 new CustomVertex.PositionTextured(-1, -1, 1, 0, 1),
                 new CustomVertex.PositionTextured(1, -1, 1, 1, 1)
             };
-            quadVertexBuffer = new VertexBuffer(typeof(CustomVertex.PositionTextured), 4, d3dDevice, Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
+            quadVertexBuffer = new VertexBuffer(d3dDevice, 4 * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
             quadVertexBuffer.SetData(vertices, 0, LockFlags.None);
 
             particulas = new CustomVertex.PositionColored[MAX_DS * MAX_DS];
-            fila = new float[4 * MAX_DS];
-            particulasVertexBuffer = new VertexBuffer(typeof(CustomVertex.PositionColored), particulas.Length, d3dDevice, Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionColored.Format, Pool.Default);
+            fila = new RawVector4[MAX_DS];
+            particulasVertexBuffer = new VertexBuffer(d3dDevice, particulas.Length * SharpDX.Utilities.SizeOf<CustomVertex.PositionColored>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionColored.Format, Pool.Default);
 
             //Pasada 0 de ComputeVel para la velocidad y posicion iniciales.
             Simular(0);
@@ -148,18 +148,18 @@ namespace TGC.Examples.WorkshopShaders
             //Las esferas como point sprites sin textura, con el tamano en unidades del mundo (PointScaleEnable y PointScaleC = 1).
             particulasVertexBuffer.SetData(particulas, 0, LockFlags.Discard);
             device.VertexFormat = CustomVertex.PositionColored.Format;
-            device.SetStreamSource(0, particulasVertexBuffer, 0);
+            device.SetStreamSource(0, particulasVertexBuffer, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionColored>());
             device.SetTexture(0, null);
-            device.RenderState.PointSize = 2 * esferaRadio;
-            device.RenderState.PointScaleA = 0f;
-            device.RenderState.PointScaleB = 0f;
-            device.RenderState.PointScaleC = 1f;
-            device.RenderState.PointScaleEnable = true;
-            device.RenderState.PointSpriteEnable = true;
+            device.SetRenderState(RenderState.PointSize, 2 * esferaRadio);
+            device.SetRenderState(RenderState.PointScaleA, 0f);
+            device.SetRenderState(RenderState.PointScaleB, 0f);
+            device.SetRenderState(RenderState.PointScaleC, 1f);
+            device.SetRenderState(RenderState.PointScaleEnable, true);
+            device.SetRenderState(RenderState.PointSpriteEnable, true);
             device.DrawPrimitives(PrimitiveType.PointList, 0, particulas.Length);
-            device.RenderState.PointSpriteEnable = false;
-            device.RenderState.PointScaleEnable = false;
-            device.RenderState.PointSize = 1f;
+            device.SetRenderState(RenderState.PointSpriteEnable, false);
+            device.SetRenderState(RenderState.PointScaleEnable, false);
+            device.SetRenderState(RenderState.PointSize, 1f);
 
             RenderAxis();
             RenderFPS();
@@ -182,15 +182,15 @@ namespace TGC.Examples.WorkshopShaders
             device.SetRenderTarget(0, pSurfVelocidad);
             device.SetRenderTarget(1, pSurfPosicion);
             device.DepthStencilSurface = depthStencil;
-            device.RenderState.AlphaBlendEnable = false;
+            device.SetRenderState(RenderState.AlphaBlendEnable, false);
 
             device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
             device.BeginScene();
             effect.Technique = "ComputeVel";
-            effect.SetValue("g_pVelocidad", velocidad);
-            effect.SetValue("g_pPos", posicion);
+            effect.SetTexture("g_pVelocidad", velocidad);
+            effect.SetTexture("g_pPos", posicion);
             device.VertexFormat = CustomVertex.PositionTextured.Format;
-            device.SetStreamSource(0, quadVertexBuffer, 0);
+            device.SetStreamSource(0, quadVertexBuffer, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
             effect.Begin(FX.None);
             effect.BeginPass(pasada);
             device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
@@ -225,16 +225,15 @@ namespace TGC.Examples.WorkshopShaders
             var pSurf = posicion.GetSurfaceLevel(0);
             var pDestSurf = tempPosicion.GetSurfaceLevel(0);
             device.GetRenderTargetData(pSurf, pDestSurf);
-            int pitch;
-            var datos = pDestSurf.LockRectangle(LockFlags.ReadOnly, out pitch);
+            var rect = pDestSurf.LockRectangle(LockFlags.ReadOnly);
             var color = Color.Blue.ToArgb();
             for (var i = 0; i < MAX_DS; i++)
             {
                 //4 floats por pixel con x, z, altura y angulo rodado.
-                Marshal.Copy(datos.InternalData + i * pitch, fila, 0, 4 * MAX_DS);
+                SharpDX.Utilities.Read(rect.DataPointer + i * rect.Pitch, fila, 0, MAX_DS);
                 for (var j = 0; j < MAX_DS; j++)
                 {
-                    particulas[i * MAX_DS + j] = new CustomVertex.PositionColored(fila[4 * j], fila[4 * j + 2] + esferaRadio, fila[4 * j + 1], color);
+                    particulas[i * MAX_DS + j] = new CustomVertex.PositionColored(fila[j].X, fila[j].Z + esferaRadio, fila[j].Y, color);
                 }
             }
             pDestSurf.UnlockRectangle();

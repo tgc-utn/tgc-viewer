@@ -2,7 +2,7 @@
 using System.IO;
 using System.Threading;
 using System.Windows.Forms;
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using TGC.Core.Direct3D;
 using TGC.Core.Example;
 using TGC.Core.Input;
@@ -54,7 +54,6 @@ namespace TGC.Viewer.Model
 
             //Inicio Device
             D3DDevice.Instance.InitializeD3DDevice(control);
-            D3DDevice.Instance.Device.DeviceReset += OnResetDevice;
 
             //Inicio inputs
             Input = new TgcD3dInput();

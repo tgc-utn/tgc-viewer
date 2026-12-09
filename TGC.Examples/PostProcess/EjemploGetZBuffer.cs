@@ -1,7 +1,8 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -63,7 +64,7 @@ namespace TGC.Examples.PostProcess
                 Usage.RenderTarget, Format.R32F, Pool.Default);
             depthStencil = D3DDevice.Instance.Device.CreateDepthStencilSurface(D3DDevice.Instance.Device.Viewport.Width,
                 D3DDevice.Instance.Device.Viewport.Height,
-                DepthFormat.D24S8, MultiSampleType.None, 0, true);
+                Format.D24S8, MultisampleType.None, 0, true);
 
             //Camara en 1ra persona
             Camera = new TgcFpsCamera(new TGCVector3(-20, 80, 450), 400f, 300f, Input);
@@ -110,7 +111,7 @@ namespace TGC.Examples.PostProcess
             D3DDevice.Instance.Device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
 
             //Cargar textura de zBuffer al shader
-            effect.SetValue("texZBuffer", zBufferTexture);
+            effect.SetTexture("texZBuffer", zBufferTexture);
             effect.SetValue("screenDimensions",
                 new float[] { D3DDevice.Instance.Device.Viewport.Width, D3DDevice.Instance.Device.Viewport.Height });
 

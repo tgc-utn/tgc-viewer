@@ -1,6 +1,6 @@
 ﻿using System.Runtime.InteropServices;
-using Microsoft.DirectX;
-using Microsoft.DirectX.Direct3D;
+using SharpDX;
+using SharpDX.Direct3D9;
 
 namespace TGC.Core.Direct3D.ManagedDirectX
 {
@@ -17,7 +17,7 @@ namespace TGC.Core.Direct3D.ManagedDirectX
         public struct PositionColored
         {
             /// <summary>Formato de vertice (FVF) para Device.VertexFormat.</summary>
-            public const VertexFormats Format = VertexFormats.Position | VertexFormats.Diffuse;
+            public const VertexFormat Format = VertexFormat.Position | VertexFormat.Diffuse;
 
             /// <summary>Posicion en X.</summary>
             public float X;
@@ -68,7 +68,7 @@ namespace TGC.Core.Direct3D.ManagedDirectX
         public struct PositionTextured
         {
             /// <summary>Formato de vertice (FVF) para Device.VertexFormat.</summary>
-            public const VertexFormats Format = VertexFormats.Position | VertexFormats.Texture1;
+            public const VertexFormat Format = VertexFormat.Position | VertexFormat.Texture1;
 
             /// <summary>Posicion en X.</summary>
             public float X;
@@ -123,7 +123,7 @@ namespace TGC.Core.Direct3D.ManagedDirectX
         public struct PositionColoredTextured
         {
             /// <summary>Formato de vertice (FVF) para Device.VertexFormat.</summary>
-            public const VertexFormats Format = VertexFormats.Position | VertexFormats.Diffuse | VertexFormats.Texture1;
+            public const VertexFormat Format = VertexFormat.Position | VertexFormat.Diffuse | VertexFormat.Texture1;
 
             /// <summary>Posicion en X.</summary>
             public float X;
@@ -183,7 +183,7 @@ namespace TGC.Core.Direct3D.ManagedDirectX
         public struct PositionNormal
         {
             /// <summary>Formato de vertice (FVF) para Device.VertexFormat.</summary>
-            public const VertexFormats Format = VertexFormats.Position | VertexFormats.Normal;
+            public const VertexFormat Format = VertexFormat.Position | VertexFormat.Normal;
 
             /// <summary>Posicion en X.</summary>
             public float X;
@@ -255,7 +255,7 @@ namespace TGC.Core.Direct3D.ManagedDirectX
         public struct PositionNormalTextured
         {
             /// <summary>Formato de vertice (FVF) para Device.VertexFormat.</summary>
-            public const VertexFormats Format = VertexFormats.Position | VertexFormats.Normal | VertexFormats.Texture1;
+            public const VertexFormat Format = VertexFormat.Position | VertexFormat.Normal | VertexFormat.Texture1;
 
             /// <summary>Posicion en X.</summary>
             public float X;
