@@ -1,5 +1,7 @@
 using System;
-using Microsoft.DirectX.DirectSound;
+using SharpDX.Mathematics.Interop;
+using SharpDX.X3DAudio;
+using SharpDX.XAudio2;
 using TGC.Core.Mathematica;
 
 namespace TGC.Core.Sound
@@ -12,6 +14,10 @@ namespace TGC.Core.Sound
     /// </summary>
     public class TGC3DSound : IDisposable
     {
+        private TGCDirectSound directSound;
+        private DspSettings dspSettings;
+        private WaveVoice wave;
+
         /// <summary>
         ///     Crea un sonido 3D
         ///     Solo se pueden cargar sonidos WAV que sean MONO (1 channel).
@@ -19,21 +25,21 @@ namespace TGC.Core.Sound
         /// </summary>
         /// <param name="soundPath">Path del archivo WAV</param>
         /// <param name="position">Posicion del sonido en el espacio</param>
-        public TGC3DSound(string soundPath, TGCVector3 position, Device device)
+        public TGC3DSound(string soundPath, TGCVector3 position, XAudio2 device)
         {
             LoadSound(soundPath, device);
             Position = position;
         }
 
         /// <summary>
-        ///     Buffer con la información del sonido cargado
+        ///     Voz de XAudio2 que reproduce el sonido cargado
         /// </summary>
-        public SecondaryBuffer SoundBuffer { get; private set; }
+        public SourceVoice Voice => wave?.Voice;
 
         /// <summary>
-        ///     Buffer que manipula la parte 3D del sonido cargado
+        ///     Emisor de X3DAudio: la parte 3D del sonido cargado
         /// </summary>
-        public Buffer3D Buffer3d { get; private set; }
+        public Emitter Emitter3d { get; private set; }
 
         /// <summary>
         ///     Posición del sonido dentro del espacio.
@@ -42,8 +48,12 @@ namespace TGC.Core.Sound
         /// </summary>
         public TGCVector3 Position
         {
-            get => new TGCVector3(Buffer3d.Position);
-            set => Buffer3d.Position = value;
+            get => new TGCVector3(Emitter3d.Position.X, Emitter3d.Position.Y, Emitter3d.Position.Z);
+            set
+            {
+                Emitter3d.Position = new RawVector3(value.X, value.Y, value.Z);
+                Apply3D();
+            }
         }
 
         /// <summary>
@@ -52,8 +62,12 @@ namespace TGC.Core.Sound
         /// </summary>
         public float MinDistance
         {
-            get => Buffer3d.MinDistance;
-            set => Buffer3d.MinDistance = value;
+            get => Emitter3d.CurveDistanceScaler;
+            set
+            {
+                Emitter3d.CurveDistanceScaler = value;
+                Apply3D();
+            }
         }
 
         /// <summary>
@@ -61,10 +75,11 @@ namespace TGC.Core.Sound
         /// </summary>
         public void Dispose()
         {
-            if (SoundBuffer != null && !SoundBuffer.Disposed)
+            if (wave != null)
             {
-                SoundBuffer.Dispose();
-                SoundBuffer = null;
+                directSound.Sounds3d.Remove(this);
+                wave.Dispose();
+                wave = null;
             }
         }
 
@@ -74,28 +89,35 @@ namespace TGC.Core.Sound
         ///     Sonidos stereos (2 channels) no pueden ser utilizados.
         /// </summary>
         /// <param name="soundPath">Path del archivo WAV</param>
-        /// <param name="volume">Volumen del mismo</param>
-        public void LoadSound(string soundPath, int volume, Device device)
+        /// <param name="volume">Volumen del mismo, en centésimas de decibel: 0 es el original y -10000 es silencio</param>
+        public void LoadSound(string soundPath, int volume, XAudio2 device)
         {
             try
             {
                 Dispose();
 
-                var bufferDescription = new BufferDescription();
-                bufferDescription.Control3D = true;
+                directSound = TGCDirectSound.FromDevice(device);
+                wave = new WaveVoice(device, soundPath);
+
+                //Igual que DirectSound 3D: sin atenuación hasta MinDistance y después MinDistance / distancia
+                var channels = wave.Format.Channels;
+                Emitter3d = new Emitter
+                {
+                    ChannelCount = channels,
+                    ChannelAzimuths = new float[channels],
+                    CurveDistanceScaler = 50,
+                    OrientFront = new RawVector3(0, 0, 1),
+                    OrientTop = new RawVector3(0, 1, 0)
+                };
+                dspSettings = new DspSettings(channels, directSound.OutputChannels);
+                directSound.Sounds3d.Add(this);
+
                 if (volume != -1)
                 {
-                    bufferDescription.ControlVolume = true;
+                    wave.SetVolume(volume);
                 }
 
-                SoundBuffer = new SecondaryBuffer(soundPath, bufferDescription, device);
-                Buffer3d = new Buffer3D(SoundBuffer);
-                Buffer3d.MinDistance = 50;
-
-                if (volume != -1)
-                {
-                    SoundBuffer.Volume = volume;
-                }
+                Apply3D();
             }
             catch (Exception ex)
             {
@@ -109,9 +131,46 @@ namespace TGC.Core.Sound
         ///     Sonidos stereos (2 channels) no pueden ser utilizados.
         /// </summary>
         /// <param name="soundPath">Path del archivo WAV</param>
-        public void LoadSound(string soundPath, Device device)
+        public void LoadSound(string soundPath, XAudio2 device)
         {
             LoadSound(soundPath, -1, device);
+        }
+
+        /// <summary>
+        ///     Calcula cuánto suena el sonido en cada parlante, según su posición y la del Listener3D.
+        /// </summary>
+        internal void Apply3D()
+        {
+            if (wave == null)
+            {
+                return;
+            }
+
+            directSound.X3DAudio.Calculate(directSound.Listener3d, Emitter3d, CalculateFlags.Matrix, dspSettings);
+
+            //X3DAudio reparte el volumen entre los parlantes: un sonido al frente sale a la mitad en cada uno.
+            //DirectSound 3D dejaba el parlante más cercano con el volumen que corresponde por la distancia y bajaba
+            //los otros: se escala igual, para que suene tan fuerte como antes.
+            var sources = dspSettings.SourceChannelCount;
+            var outputs = dspSettings.DestinationChannelCount;
+            var levels = dspSettings.MatrixCoefficients;
+            for (var source = 0; source < sources; source++)
+            {
+                float sum = 0, max = 0;
+                for (var output = 0; output < outputs; output++)
+                {
+                    sum += levels[output * sources + source];
+                    max = Math.Max(max, levels[output * sources + source]);
+                }
+
+                for (var output = 0; output < outputs && max > 0; output++)
+                {
+                    levels[output * sources + source] *= sum / max;
+                }
+            }
+
+            wave.Voice.SetOutputMatrix(dspSettings.SourceChannelCount, dspSettings.DestinationChannelCount,
+                dspSettings.MatrixCoefficients);
         }
 
         /// <summary>
@@ -121,7 +180,7 @@ namespace TGC.Core.Sound
         /// <param name="playLoop">TRUE para reproducir en loop</param>
         public void Play(bool playLoop)
         {
-            SoundBuffer.Play(0, playLoop ? BufferPlayFlags.Looping : BufferPlayFlags.Default);
+            wave.Play(playLoop);
         }
 
         /// <summary>
@@ -140,7 +199,7 @@ namespace TGC.Core.Sound
         /// </summary>
         public void Stop()
         {
-            SoundBuffer.Stop();
+            wave.Stop();
         }
     }
 }
