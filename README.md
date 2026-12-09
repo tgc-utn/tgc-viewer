@@ -13,7 +13,7 @@ Es un framework de renderizado 3D académico utilizado para realizar los trabajo
 
 ## Características
 * [.NET Framework](https://www.microsoft.com/net)
-* [Managed DirectX 9](https://en.wikipedia.org/wiki/Managed_DirectX)
+* [SharpDX](https://github.com/sharpdx/SharpDX) (Direct3D 9, DirectInput y DirectSound)
 * [BulletSharp](https://andrestraks.github.io/BulletSharp/)
 * [Detección de colisiones](https://en.wikipedia.org/wiki/Collision_detection)
 * [Skeletal animation](https://en.wikipedia.org/wiki/Skeletal_animation)
@@ -25,7 +25,7 @@ Es un framework de renderizado 3D académico utilizado para realizar los trabajo
 
 ## Requisitos
 * API gráfica
-  * [DirectX 9 SDK](https://www.microsoft.com/en-us/download/details.aspx?id=6812)
+  * [DirectX End-User Runtimes (June 2010)](https://www.microsoft.com/en-us/download/details.aspx?id=8109), que instala D3DX 9 (`d3dx9_43.dll`)
 * IDEs compatibles
   * [Visual Studio Community Edition](https://www.visualstudio.com/vs/community)
 

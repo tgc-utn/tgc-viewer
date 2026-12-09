@@ -1,9 +1,10 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;
@@ -13,7 +14,6 @@ using TGC.Core.Textures;
 using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.ShadersExamples
 {
@@ -78,10 +78,10 @@ namespace TGC.Examples.ShadersExamples
                 var meshEffect = mesh.Effect;
 
                 meshEffect.SetValue("textured", true);
-                meshEffect.SetValue("albedoTexture", albedo.D3DTexture);
-                meshEffect.SetValue("metallicTexture", metallic.D3DTexture);
-                meshEffect.SetValue("normalTexture", normal.D3DTexture);
-                meshEffect.SetValue("roughnessTexture", roughness.D3DTexture);
+                meshEffect.SetTexture("albedoTexture", albedo.D3DTexture);
+                meshEffect.SetTexture("metallicTexture", metallic.D3DTexture);
+                meshEffect.SetTexture("normalTexture", normal.D3DTexture);
+                meshEffect.SetTexture("roughnessTexture", roughness.D3DTexture);
 
                 mesh.Render();
             }
@@ -174,8 +174,8 @@ namespace TGC.Examples.ShadersExamples
                 if (save)
                     save = false;
 
-                device.Transform.View = Camera.GetViewMatrix();
-                device.Transform.Projection = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(45.0f), deviceInstance.AspectRatio, 1f, 2000f).ToMatrix();
+                device.SetTransform(TransformState.View, Camera.GetViewMatrix());
+                device.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(FastMath.ToRad(45.0f), deviceInstance.AspectRatio, 1f, 2000f).ToMatrix());
 
                 device.SetRenderTarget(0, oldRenderTarget);
                 device.DepthStencilSurface = oldDepth;
@@ -188,9 +188,9 @@ namespace TGC.Examples.ShadersExamples
 
             RenderBaseScene();
 
-            effect.SetValue("irradianceMap", irradianceMap);
-            effect.SetValue("prefilterMap", prefilterMap);
-            effect.SetValue("brdfLut", bdrfLUT);
+            effect.SetTexture("irradianceMap", irradianceMap);
+            effect.SetTexture("prefilterMap", prefilterMap);
+            effect.SetTexture("brdfLut", bdrfLUT);
 
             pbrMeshes.ForEach(mesh => mesh.Apply());
 
@@ -213,7 +213,7 @@ namespace TGC.Examples.ShadersExamples
 
             effect.Technique = "BDRFLUT";
             device.VertexFormat = CustomVertex.PositionTextured.Format;
-            device.SetStreamSource(0, fullQuadVertexBuffer, 0);
+            device.SetStreamSource(0, fullQuadVertexBuffer, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
             device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
             effect.Begin(FX.None);
             effect.BeginPass(0);
@@ -224,15 +224,15 @@ namespace TGC.Examples.ShadersExamples
             device.EndScene();
 
             if (save)
-                TextureLoader.Save(ShadersDir + "brdflut.bmp", ImageFileFormat.Bmp, bdrfLUT);
+                BaseTexture.ToFile(bdrfLUT, ShadersDir + "brdflut.bmp", ImageFileFormat.Bmp);
         }
 
         private void RenderPrefilterMap(Device device)
         {
-            device.Transform.Projection = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(90.0f), 1f, 0.01f, 5f).ToMatrix();
+            device.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(FastMath.ToRad(90.0f), 1f, 0.01f, 5f).ToMatrix());
 
             unitCube.Technique = "Prefilter";
-            effect.SetValue("cubeMap", cubeMap);
+            effect.SetTexture("cubeMap", cubeMap);
             int mipLevels = 5;
             for (int lod = 0; lod < mipLevels; lod++)
             {
@@ -249,10 +249,10 @@ namespace TGC.Examples.ShadersExamples
 
         private void RenderIrradianceMap(Device device)
         {
-            device.Transform.Projection = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(90.0f), 1f, 0.01f, 5f).ToMatrix();
+            device.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(FastMath.ToRad(90.0f), 1f, 0.01f, 5f).ToMatrix());
 
             unitCube.Technique = "Irradiance";
-            effect.SetValue("cubeMap", cubeMap);
+            effect.SetTexture("cubeMap", cubeMap);
             RenderToIrradianceCubeMapFace(CubeMapFace.PositiveX);
             RenderToIrradianceCubeMapFace(CubeMapFace.PositiveY);
             RenderToIrradianceCubeMapFace(CubeMapFace.PositiveZ);
@@ -263,7 +263,7 @@ namespace TGC.Examples.ShadersExamples
 
         private void RenderCubeMap(Device device)
         {
-            device.Transform.Projection = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(90.0f), 1f, 1f, 2000f).ToMatrix();
+            device.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(FastMath.ToRad(90.0f), 1f, 1f, 2000f).ToMatrix());
 
             RenderToCubeMapFace(CubeMapFace.PositiveX, reflectionProbePosition);
             RenderToCubeMapFace(CubeMapFace.PositiveY, reflectionProbePosition);
@@ -283,7 +283,7 @@ namespace TGC.Examples.ShadersExamples
             TGCMatrix lookAt = LookAtFromCubeMapFace(face, TGCVector3.Empty);
 
             device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
-            device.Transform.View = lookAt;
+            device.SetTransform(TransformState.View, lookAt);
 
             device.BeginScene();
 
@@ -292,7 +292,7 @@ namespace TGC.Examples.ShadersExamples
             device.EndScene();
 
             if (save)
-                SurfaceLoader.Save(ShadersDir + "prefilter_" + lod + "_" + face.ToString() + ".bmp", ImageFileFormat.Bmp, cubeMapFace);
+                Surface.ToFile(cubeMapFace, ShadersDir + "prefilter_" + lod + "_" + face.ToString() + ".bmp", ImageFileFormat.Bmp);
         }
 
         private void RenderToIrradianceCubeMapFace(CubeMapFace face)
@@ -303,7 +303,7 @@ namespace TGC.Examples.ShadersExamples
             TGCMatrix lookAt = LookAtFromCubeMapFace(face, TGCVector3.Empty);
 
             D3DDevice.Instance.Device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
-            D3DDevice.Instance.Device.Transform.View = lookAt;
+            D3DDevice.Instance.Device.SetTransform(TransformState.View, lookAt);
 
             D3DDevice.Instance.Device.BeginScene();
 
@@ -313,7 +313,7 @@ namespace TGC.Examples.ShadersExamples
 
             if (save)
             {
-                SurfaceLoader.Save(ShadersDir + "irradiancemap_" + face.ToString() + ".bmp", ImageFileFormat.Bmp, cubeMapFace);
+                Surface.ToFile(cubeMapFace, ShadersDir + "irradiancemap_" + face.ToString() + ".bmp", ImageFileFormat.Bmp);
             }
         }
 
@@ -326,7 +326,7 @@ namespace TGC.Examples.ShadersExamples
             TGCMatrix lookAt = LookAtFromCubeMapFace(face, position);
 
             D3DDevice.Instance.Device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
-            D3DDevice.Instance.Device.Transform.View = lookAt;
+            D3DDevice.Instance.Device.SetTransform(TransformState.View, lookAt);
 
             D3DDevice.Instance.Device.BeginScene();
 
@@ -335,7 +335,7 @@ namespace TGC.Examples.ShadersExamples
             D3DDevice.Instance.Device.EndScene();
 
             if (save)
-                SurfaceLoader.Save(ShadersDir + "cubemap_" + face.ToString() + ".bmp", ImageFileFormat.Bmp, cubeMapFace);
+                Surface.ToFile(cubeMapFace, ShadersDir + "cubemap_" + face.ToString() + ".bmp", ImageFileFormat.Bmp);
         }
 
         private Color ColorFromCubeMapFace(CubeMapFace face)
@@ -549,7 +549,7 @@ namespace TGC.Examples.ShadersExamples
             cubeMap = new CubeTexture(device, 512, 0, Usage.RenderTarget | Usage.AutoGenerateMipMap, Format.A16B16G16R16F, Pool.Default);
 
             for (int stencilForSides = 0; stencilForSides < 6; stencilForSides++)
-                depthStencils.Add(device.CreateDepthStencilSurface(512, 512, DepthFormat.D24S8, MultiSampleType.None, 0, true));
+                depthStencils.Add(device.CreateDepthStencilSurface(512, 512, Format.D24S8, MultisampleType.None, 0, true));
 
             irradianceMap = new CubeTexture(device, 32, 1, Usage.RenderTarget, Format.A16B16G16R16F, Pool.Default);
 
@@ -570,7 +570,7 @@ namespace TGC.Examples.ShadersExamples
                 new CustomVertex.PositionTextured(1, -1, 0f, 1f, 0f)
             };
             //vertex buffer de los triangulos
-            fullQuadVertexBuffer = new VertexBuffer(typeof(CustomVertex.PositionTextured), 4, device, Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
+            fullQuadVertexBuffer = new VertexBuffer(device, 4 * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
             fullQuadVertexBuffer.SetData(vertices, 0, LockFlags.None);
         }
     }

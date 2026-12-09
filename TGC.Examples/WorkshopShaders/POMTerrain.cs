@@ -1,14 +1,14 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.Shaders;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.WorkshopShaders
 {
@@ -41,7 +41,7 @@ namespace TGC.Examples.WorkshopShaders
             this.center = center;
 
             //Dispose de VertexBuffer anterior, si habia
-            if (vbTerrain != null && !vbTerrain.Disposed)
+            if (vbTerrain != null && !vbTerrain.IsDisposed)
             {
                 vbTerrain.Dispose();
             }
@@ -54,7 +54,7 @@ namespace TGC.Examples.WorkshopShaders
             //Crear vertexBuffer
             totalVertices = 2 * 3 * (heightmapData.GetLength(0) + 1) * (heightmapData.GetLength(1) + 1);
             totalVertices *= (int)ki * (int)kj;
-            vbTerrain = new VertexBuffer(typeof(CustomVertex.PositionNormalTextured), totalVertices, d3dDevice, Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
+            vbTerrain = new VertexBuffer(d3dDevice, totalVertices * SharpDX.Utilities.SizeOf<CustomVertex.PositionNormalTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
 
             //Cargar vertices
             int dataIdx = 0;
@@ -106,7 +106,7 @@ namespace TGC.Examples.WorkshopShaders
         public void loadTexture(string path)
         {
             //Dispose textura anterior, si habia
-            if (terrainTexture != null && !terrainTexture.Disposed)
+            if (terrainTexture != null && !terrainTexture.IsDisposed)
             {
                 terrainTexture.Dispose();
             }
@@ -116,7 +116,7 @@ namespace TGC.Examples.WorkshopShaders
             //Rotar e invertir textura
             Bitmap b = (Bitmap)Bitmap.FromFile(path);
             b.RotateFlip(RotateFlipType.Rotate90FlipX);
-            terrainTexture = Texture.FromBitmap(d3dDevice, b, Usage.None, Pool.Managed);
+            terrainTexture = D3DExtensions.TextureFromBitmap(d3dDevice, b, Usage.None, Pool.Managed);
         }
 
         /// <summary>
@@ -149,10 +149,10 @@ namespace TGC.Examples.WorkshopShaders
             TGCShaders.Instance.SetShaderMatrixIdentity(effect);
 
             //Render terrain
-            effect.SetValue("texDiffuseMap", terrainTexture);
+            effect.SetTexture("texDiffuseMap", terrainTexture);
 
             d3dDevice.VertexFormat = CustomVertex.PositionNormalTextured.Format;
-            d3dDevice.SetStreamSource(0, vbTerrain, 0);
+            d3dDevice.SetStreamSource(0, vbTerrain, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionNormalTextured>());
 
             int numPasses = effect.Begin(0);
             for (int n = 0; n < numPasses; n++)
@@ -250,19 +250,19 @@ namespace TGC.Examples.WorkshopShaders
 
             MyShaderDir = ShadersDir + "WorkshopShaders\\";
 
-            g_pBaseTexture = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\rocks.jpg");
-            g_pHeightmap = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\NM_height_rocks.tga");
+            g_pBaseTexture = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\rocks.jpg");
+            g_pHeightmap = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\NM_height_rocks.tga");
 
             //Cargar Shader
             string compilationErrors;
-            effect = Effect.FromFile(d3dDevice, MyShaderDir + "Parallax.fx", null, null, ShaderFlags.None, null, out compilationErrors);
+            effect = D3DExtensions.EffectFromFile(d3dDevice, MyShaderDir + "Parallax.fx", ShaderFlags.None, out compilationErrors);
             if (effect == null)
             {
                 throw new Exception("Error al cargar shader. Errores: " + compilationErrors);
             }
             effect.Technique = "ParallaxOcclusion";
-            effect.SetValue("aux_Tex", g_pBaseTexture);
-            effect.SetValue("height_map", g_pHeightmap);
+            effect.SetTexture("aux_Tex", g_pBaseTexture);
+            effect.SetTexture("height_map", g_pHeightmap);
             effect.SetValue("phong_lighting", true);
             effect.SetValue("k_alpha", 0.75f);
 
@@ -306,7 +306,7 @@ namespace TGC.Examples.WorkshopShaders
             TGCVector2 pos_s = pos + vel * 2;
             TGCVector3 lookFrom = new TGCVector3(pos.X, H + dH, pos.Y);
             TGCVector3 lookAt = new TGCVector3(pos_s.X, H + 1.5f, pos_s.Y);
-            d3dDevice.Transform.View = TGCMatrix.LookAtLH(lookFrom, lookAt, TGCVector3.Up);
+            d3dDevice.SetTransform(TransformState.View, TGCMatrix.LookAtLH(lookFrom, lookAt, TGCVector3.Up));
             effect.SetValue("fvEyePosition", TGCVector3.TGCVector3ToFloat3Array(lookFrom));
         }
 

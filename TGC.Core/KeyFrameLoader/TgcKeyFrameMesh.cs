@@ -1,8 +1,9 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using TGC.Core.BoundingVolumes;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -42,7 +43,7 @@ namespace TGC.Core.KeyFrameLoader
         /// <summary>
         ///     Mesh de DirectX
         /// </summary>
-        private Mesh d3dMesh;
+        private D3DMesh d3dMesh;
 
         protected Effect effect;
 
@@ -70,7 +71,7 @@ namespace TGC.Core.KeyFrameLoader
         /// <param name="mesh">Mesh de DirectX</param>
         /// <param name="renderType">Formato de renderizado de la malla</param>
         /// <param name="originalData">Datos parseados de la malla</param>
-        public TgcKeyFrameMesh(Mesh mesh, string name, MeshRenderType renderType, OriginalData originalData)
+        public TgcKeyFrameMesh(D3DMesh mesh, string name, MeshRenderType renderType, OriginalData originalData)
         {
             initData(mesh, name, renderType, originalData);
         }
@@ -112,7 +113,7 @@ namespace TGC.Core.KeyFrameLoader
         /// <summary>
         ///     Mesh interna de DirectX
         /// </summary>
-        public Mesh D3dMesh
+        public D3DMesh D3dMesh
         {
             get { return d3dMesh; }
         }
@@ -502,7 +503,7 @@ namespace TGC.Core.KeyFrameLoader
         /// <summary>
         ///     Cargar datos iniciales
         /// </summary>
-        private void initData(Mesh mesh, string name, MeshRenderType renderType, OriginalData originalData)
+        private void initData(D3DMesh mesh, string name, MeshRenderType renderType, OriginalData originalData)
         {
             d3dMesh = mesh;
             Name = name;
@@ -819,8 +820,8 @@ namespace TGC.Core.KeyFrameLoader
         {
             if (AlphaBlendEnable)
             {
-                D3DDevice.Instance.Device.RenderState.AlphaTestEnable = true;
-                D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = true;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaTestEnable, true);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, true);
             }
         }
 
@@ -829,8 +830,8 @@ namespace TGC.Core.KeyFrameLoader
         /// </summary>
         protected void resetAlphaBlend()
         {
-            D3DDevice.Instance.Device.RenderState.AlphaTestEnable = false;
-            D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = false;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaTestEnable, false);
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, false);
         }
 
         /// <summary>

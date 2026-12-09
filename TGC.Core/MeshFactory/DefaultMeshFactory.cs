@@ -1,4 +1,5 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
 
@@ -9,7 +10,7 @@ namespace TGC.Core.MeshFactory
     /// </summary>
     public class DefaultMeshFactory : IMeshFactory
     {
-        public TgcMesh createNewMesh(Mesh d3dMesh, string meshName, TgcMesh.MeshRenderType renderType)
+        public TgcMesh createNewMesh(D3DMesh d3dMesh, string meshName, TgcMesh.MeshRenderType renderType)
         {
             return new TgcMesh(d3dMesh, meshName, renderType);
         }

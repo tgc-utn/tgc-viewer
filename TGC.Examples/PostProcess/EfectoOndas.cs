@@ -1,7 +1,8 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -10,7 +11,6 @@ using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.PostProcess
 {
@@ -63,17 +63,16 @@ namespace TGC.Examples.PostProcess
                 new CustomVertex.PositionTextured(1, -1, 1, 1, 1)
             };
             //vertex buffer de los triangulos
-            screenQuadVB = new VertexBuffer(typeof(CustomVertex.PositionTextured), 4, D3DDevice.Instance.Device, Usage.Dynamic | Usage.WriteOnly,
-                CustomVertex.PositionTextured.Format, Pool.Default);
+            screenQuadVB = new VertexBuffer(D3DDevice.Instance.Device, 4 * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
             screenQuadVB.SetData(screenQuadVertices, 0, LockFlags.None);
 
             //Creamos un render target sobre el cual se va a dibujar la pantalla
-            renderTarget2D = new Texture(D3DDevice.Instance.Device, D3DDevice.Instance.Device.PresentationParameters.BackBufferWidth,
-                D3DDevice.Instance.Device.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.X8R8G8B8, Pool.Default);
+            renderTarget2D = new Texture(D3DDevice.Instance.Device, D3DDevice.Instance.PresentationParameters.BackBufferWidth,
+                D3DDevice.Instance.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.X8R8G8B8, Pool.Default);
 
             //Creamos un DepthStencil que debe ser compatible con nuestra definicion de renderTarget2D.
-            depthStencil = D3DDevice.Instance.Device.CreateDepthStencilSurface(D3DDevice.Instance.Device.PresentationParameters.BackBufferWidth,
-                    D3DDevice.Instance.Device.PresentationParameters.BackBufferHeight, DepthFormat.D24S8, MultiSampleType.None, 0, true);
+            depthStencil = D3DDevice.Instance.Device.CreateDepthStencilSurface(D3DDevice.Instance.PresentationParameters.BackBufferWidth,
+                    D3DDevice.Instance.PresentationParameters.BackBufferHeight, Format.D24S8, MultisampleType.None, 0, true);
 
             //Cargar shader con efectos de Post-Procesado
             effect = TGCShaders.Instance.LoadEffect(ShadersDir + "PostProcess.fx");
@@ -120,7 +119,7 @@ namespace TGC.Examples.PostProcess
             pSurf.Dispose();
 
             //Si quisieramos ver que se dibujo, podemos guardar el resultado a una textura en un archivo para debugear su resultado (ojo, es lento)
-            //TextureLoader.Save(this.ShadersDir + "render_target.bmp", ImageFileFormat.Bmp, renderTarget2D);
+            //BaseTexture.ToFile(renderTarget2D, this.ShadersDir + "render_target.bmp", ImageFileFormat.Bmp);
 
             //Ahora volvemos a restaurar el render target original (osea dibujar a la pantalla)
             D3DDevice.Instance.Device.SetRenderTarget(0, pOldRT);
@@ -159,7 +158,7 @@ namespace TGC.Examples.PostProcess
 
             //Cargamos para renderizar el unico modelo que tenemos, un Quad que ocupa toda la pantalla, con la textura de todo lo dibujado antes
             d3dDevice.VertexFormat = CustomVertex.PositionTextured.Format;
-            d3dDevice.SetStreamSource(0, screenQuadVB, 0);
+            d3dDevice.SetStreamSource(0, screenQuadVB, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
 
             //Ver si el efecto de oscurecer esta activado, configurar Technique del shader segun corresponda
             var activar_efecto = activarEfectoModifier.Value;
@@ -174,7 +173,7 @@ namespace TGC.Examples.PostProcess
             }
 
             //Cargamos parametros en el shader de Post-Procesado
-            effect.SetValue("render_target2D", renderTarget2D);
+            effect.SetTexture("render_target2D", renderTarget2D);
             effect.SetValue("ondas_vertical_length", waveLengthModifier.Value);
             effect.SetValue("ondas_size", waveSizeModifier.Value);
 

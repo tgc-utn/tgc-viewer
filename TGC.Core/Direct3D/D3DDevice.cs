@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Windows.Forms;
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using TGC.Core.Mathematica;
 using TGC.Core.Textures;
 
@@ -13,6 +13,7 @@ namespace TGC.Core.Direct3D
     public class D3DDevice
     {
         public static readonly Material DEFAULT_MATERIAL = new Material();
+        private SharpDX.Direct3D9.Direct3D direct3D;
         private PresentParameters d3dpp;
 
         /// <summary>
@@ -32,6 +33,11 @@ namespace TGC.Core.Direct3D
         /// </summary>
         public Device Device { get; set; }
 
+        /// <summary>
+        ///     Parametros con los que se creo el Device, con el tamano real del back buffer.
+        /// </summary>
+        public PresentParameters PresentationParameters { get; private set; }
+
         //Valores de configuracion de la matriz de Proyeccion
         public float FieldOfView { get; set; } = FastMath.ToRad(45.0f);
 
@@ -48,44 +54,44 @@ namespace TGC.Core.Direct3D
         public void DefaultValues()
         {
             //Frustum values
-            Device.Transform.Projection = TGCMatrix.PerspectiveFovLH(FieldOfView, AspectRatio, ZNearPlaneDistance,
-                ZFarPlaneDistance).ToMatrix();
+            Device.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(FieldOfView, AspectRatio, ZNearPlaneDistance,
+                ZFarPlaneDistance).ToMatrix());
 
             //Render state
-            Device.RenderState.SpecularEnable = false;
-            Device.RenderState.FillMode = FillMode.Solid;
-            Device.RenderState.CullMode = Cull.None;
-            Device.RenderState.ShadeMode = ShadeMode.Gouraud;
-            Device.RenderState.MultiSampleAntiAlias = true;
-            Device.RenderState.SlopeScaleDepthBias = -0.1f;
-            Device.RenderState.DepthBias = 0f;
-            Device.RenderState.ColorVertex = true;
-            Device.RenderState.Lighting = false;
-            Device.RenderState.ZBufferEnable = true;
-            Device.RenderState.FogEnable = false;
+            Device.SetRenderState(RenderState.SpecularEnable, false);
+            Device.SetRenderState(RenderState.FillMode, FillMode.Solid);
+            Device.SetRenderState(RenderState.CullMode, Cull.None);
+            Device.SetRenderState(RenderState.ShadeMode, ShadeMode.Gouraud);
+            Device.SetRenderState(RenderState.MultisampleAntialias, true);
+            Device.SetRenderState(RenderState.SlopeScaleDepthBias, -0.1f);
+            Device.SetRenderState(RenderState.DepthBias, 0f);
+            Device.SetRenderState(RenderState.ColorVertex, true);
+            Device.SetRenderState(RenderState.Lighting, false);
+            Device.SetRenderState(RenderState.ZEnable, true);
+            Device.SetRenderState(RenderState.FogEnable, false);
 
             //Alpha Blending
-            Device.RenderState.AlphaBlendEnable = false;
-            Device.RenderState.AlphaTestEnable = false;
-            Device.RenderState.ReferenceAlpha = 50; //verificar un valor optimo.
-            Device.RenderState.AlphaFunction = Compare.Greater;
-            Device.RenderState.BlendOperation = BlendOperation.Add;
-            Device.RenderState.SourceBlend = Blend.SourceAlpha;
-            Device.RenderState.DestinationBlend = Blend.InvSourceAlpha;
+            Device.SetRenderState(RenderState.AlphaBlendEnable, false);
+            Device.SetRenderState(RenderState.AlphaTestEnable, false);
+            Device.SetRenderState(RenderState.AlphaRef, 50); //verificar un valor optimo.
+            Device.SetRenderState(RenderState.AlphaFunc, Compare.Greater);
+            Device.SetRenderState(RenderState.BlendOperation, BlendOperation.Add);
+            Device.SetRenderState(RenderState.SourceBlend, Blend.SourceAlpha);
+            Device.SetRenderState(RenderState.DestinationBlend, Blend.InverseSourceAlpha);
 
             //Texture Filtering
-            Device.SetSamplerState(0, SamplerStageStates.MinFilter, (int)TextureFilter.Linear);
-            Device.SetSamplerState(0, SamplerStageStates.MagFilter, (int)TextureFilter.Linear);
-            Device.SetSamplerState(0, SamplerStageStates.MipFilter, (int)TextureFilter.Linear);
+            Device.SetSamplerState(0, SamplerState.MinFilter, (int)TextureFilter.Linear);
+            Device.SetSamplerState(0, SamplerState.MagFilter, (int)TextureFilter.Linear);
+            Device.SetSamplerState(0, SamplerState.MipFilter, (int)TextureFilter.Linear);
 
-            Device.SetSamplerState(1, SamplerStageStates.MinFilter, (int)TextureFilter.Linear);
-            Device.SetSamplerState(1, SamplerStageStates.MagFilter, (int)TextureFilter.Linear);
-            Device.SetSamplerState(1, SamplerStageStates.MipFilter, (int)TextureFilter.Linear);
+            Device.SetSamplerState(1, SamplerState.MinFilter, (int)TextureFilter.Linear);
+            Device.SetSamplerState(1, SamplerState.MagFilter, (int)TextureFilter.Linear);
+            Device.SetSamplerState(1, SamplerState.MipFilter, (int)TextureFilter.Linear);
 
             //Clear lights
-            foreach (Light light in Device.Lights)
+            for (var i = 0; i < Device.Capabilities.MaxActiveLights; i++)
             {
-                light.Enabled = false;
+                Device.EnableLight(i, false);
             }
 
             //Limpiar todas las texturas
@@ -110,11 +116,11 @@ namespace TGC.Core.Direct3D
             if (ParticlesEnabled)
             {
                 //PointSprite
-                Device.RenderState.PointSpriteEnable = true;
-                Device.RenderState.PointScaleEnable = true;
-                Device.RenderState.PointScaleA = 1.0f;
-                Device.RenderState.PointScaleB = 1.0f;
-                Device.RenderState.PointScaleC = 0.0f;
+                Device.SetRenderState(RenderState.PointSpriteEnable, true);
+                Device.SetRenderState(RenderState.PointScaleEnable, true);
+                Device.SetRenderState(RenderState.PointScaleA, 1.0f);
+                Device.SetRenderState(RenderState.PointScaleB, 1.0f);
+                Device.SetRenderState(RenderState.PointScaleC, 0.0f);
             }
         }
 
@@ -128,11 +134,17 @@ namespace TGC.Core.Direct3D
             Width = control.Width;
             Height = control.Height;
 
-            var caps = Manager.GetDeviceCaps(Manager.Adapters.Default.Adapter, DeviceType.Hardware);
+            //Como en Managed DirectX, el garbage collector libera los objetos de DirectX a los que nadie les hizo Dispose.
+            //Sin esto SharpDX los pierde: la memoria de video crece cada vez que se recrea algo sin liberarlo.
+            //Necesita el Device con CreateFlags.Multithreaded, porque los libera el thread del finalizer.
+            SharpDX.Configuration.EnableReleaseOnFinalizer = true;
+
+            direct3D = new SharpDX.Direct3D9.Direct3D();
+            var caps = direct3D.GetDeviceCaps(0, DeviceType.Hardware);
             Console.WriteLine("Max primitive count:" + caps.MaxPrimitiveCount);
 
             CreateFlags flags;
-            if (caps.DeviceCaps.SupportsHardwareTransformAndLight)
+            if ((caps.DeviceCaps & DeviceCaps.HWTransformAndLight) != 0)
             {
                 flags = CreateFlags.HardwareVertexProcessing;
             }
@@ -141,11 +153,34 @@ namespace TGC.Core.Direct3D
                 flags = CreateFlags.SoftwareVertexProcessing;
             }
 
+            //Managed DirectX agregaba este flag siempre. Hace falta porque el garbage collector libera los objetos de
+            //DirectX desde otro thread (ver EnableReleaseOnFinalizer).
+            flags |= CreateFlags.Multithreaded;
+
             d3dpp = CreatePresentationParameters();
 
             //Crear Graphics Device
-            Device.IsUsingEventHandlers = false;
-            Device = new Device(0, DeviceType.Hardware, control, flags, d3dpp);
+            Device = new Device(direct3D, 0, DeviceType.Hardware, control.Handle, flags, d3dpp);
+            UpdatePresentationParameters();
+        }
+
+        /// <summary>
+        ///     Resetea el Device con otros parametros. Antes hay que liberar los recursos de Pool.Default.
+        /// </summary>
+        /// <param name="presentParameters">Nuevos parametros de presentacion.</param>
+        public void Reset(PresentParameters presentParameters)
+        {
+            d3dpp = presentParameters;
+            Device.Reset(d3dpp);
+            UpdatePresentationParameters();
+        }
+
+        private void UpdatePresentationParameters()
+        {
+            using (var swapChain = Device.GetSwapChain(0))
+            {
+                PresentationParameters = swapChain.PresentParameters;
+            }
         }
 
         private PresentParameters CreatePresentationParameters()
@@ -155,19 +190,19 @@ namespace TGC.Core.Direct3D
             d3dpp.SwapEffect = SwapEffect.Discard;
             d3dpp.Windowed = true;
             d3dpp.EnableAutoDepthStencil = true;
-            d3dpp.AutoDepthStencilFormat = DepthFormat.D24S8;
+            d3dpp.AutoDepthStencilFormat = Format.D24S8;
             d3dpp.PresentationInterval = PresentInterval.Immediate;
 
             //Antialiasing
-            if (Manager.CheckDeviceMultiSampleType(Manager.Adapters.Default.Adapter, DeviceType.Hardware,
-                    Manager.Adapters.Default.CurrentDisplayMode.Format, true, MultiSampleType.NonMaskable))
+            if (direct3D.CheckDeviceMultisampleType(0, DeviceType.Hardware,
+                    direct3D.GetAdapterDisplayMode(0).Format, true, MultisampleType.NonMaskable))
             {
-                d3dpp.MultiSample = MultiSampleType.NonMaskable;
+                d3dpp.MultiSampleType = MultisampleType.NonMaskable;
                 d3dpp.MultiSampleQuality = 0;
             }
             else
             {
-                d3dpp.MultiSample = MultiSampleType.None;
+                d3dpp.MultiSampleType = MultisampleType.None;
             }
 
             return d3dpp;
@@ -179,8 +214,8 @@ namespace TGC.Core.Direct3D
             Width = width;
             Height = height;
             //hay que actualizar tambien la matriz de proyeccion, sino sigue viendo mal.
-            Device.Transform.Projection = TGCMatrix
-                .PerspectiveFovLH(FieldOfView, AspectRatio, ZNearPlaneDistance, ZFarPlaneDistance).ToMatrix();
+            Device.SetTransform(TransformState.Projection, TGCMatrix
+                .PerspectiveFovLH(FieldOfView, AspectRatio, ZNearPlaneDistance, ZFarPlaneDistance).ToMatrix());
             //FALTA TODO ESTO DE ABAJO....
             //DefaultValues();
             //Device.Reset(d3dpp);
@@ -197,17 +232,19 @@ namespace TGC.Core.Direct3D
 
         public void FillModeWireFrame()
         {
-            Device.RenderState.FillMode = FillMode.WireFrame;
+            Device.SetRenderState(RenderState.FillMode, FillMode.Wireframe);
         }
 
         public void FillModeWireSolid()
         {
-            Device.RenderState.FillMode = FillMode.Solid;
+            Device.SetRenderState(RenderState.FillMode, FillMode.Solid);
         }
 
         public void Dispose()
         {
             Device.Dispose();
+            direct3D?.Dispose();
+            direct3D = null;
         }
     }
 }

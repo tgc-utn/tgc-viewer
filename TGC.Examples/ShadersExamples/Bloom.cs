@@ -1,7 +1,8 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;
@@ -12,7 +13,6 @@ using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.ShadersExamples
 {
@@ -102,8 +102,8 @@ namespace TGC.Examples.ShadersExamples
             BackgroundColor = Color.Black;
 
             effect = TGCShaders.Instance.LoadEffect(ShadersDir + "Bloom.fx");
-            effect.SetValue("screen_dx", D3DDevice.Instance.Device.PresentationParameters.BackBufferWidth);
-            effect.SetValue("screen_dy", D3DDevice.Instance.Device.PresentationParameters.BackBufferHeight);
+            effect.SetValue("screen_dx", D3DDevice.Instance.PresentationParameters.BackBufferWidth);
+            effect.SetValue("screen_dy", D3DDevice.Instance.PresentationParameters.BackBufferHeight);
 
             InitializeTrafficLight();
             InitializeFloor();
@@ -174,8 +174,8 @@ namespace TGC.Examples.ShadersExamples
 
                 effect.Technique = "HorizontalBlur";
                 device.VertexFormat = CustomVertex.PositionTextured.Format;
-                device.SetStreamSource(0, fullScreenQuad, 0);
-                effect.SetValue("glowyFrameBuffer", passBuffer);
+                device.SetStreamSource(0, fullScreenQuad, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
+                effect.SetTexture("glowyFrameBuffer", passBuffer);
 
                 effect.Begin(FX.None);
                 effect.BeginPass(0);
@@ -189,8 +189,8 @@ namespace TGC.Examples.ShadersExamples
 
                 effect.Technique = "VerticalBlur";
                 device.VertexFormat = CustomVertex.PositionTextured.Format;
-                device.SetStreamSource(0, fullScreenQuad, 0);
-                effect.SetValue("glowyFrameBuffer", bloomHorizontalFrameBuffer);
+                device.SetStreamSource(0, fullScreenQuad, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
+                effect.SetTexture("glowyFrameBuffer", bloomHorizontalFrameBuffer);
 
                 effect.Begin(FX.None);
                 effect.BeginPass(0);
@@ -210,9 +210,9 @@ namespace TGC.Examples.ShadersExamples
 
             effect.Technique = "Integrate";
             device.VertexFormat = CustomVertex.PositionTextured.Format;
-            device.SetStreamSource(0, fullScreenQuad, 0);
-            effect.SetValue("verticalBlurFrameBuffer", bloomVerticalFrameBuffer);
-            effect.SetValue("sceneFrameBuffer", sceneFrameBuffer);
+            device.SetStreamSource(0, fullScreenQuad, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
+            effect.SetTexture("verticalBlurFrameBuffer", bloomVerticalFrameBuffer);
+            effect.SetTexture("sceneFrameBuffer", sceneFrameBuffer);
 
             effect.Begin(FX.None);
             effect.BeginPass(0);
@@ -276,15 +276,15 @@ namespace TGC.Examples.ShadersExamples
         {
             var d3dDevice = D3DDevice.Instance.Device;
 
-            depthStencil = d3dDevice.CreateDepthStencilSurface(d3dDevice.PresentationParameters.BackBufferWidth, d3dDevice.PresentationParameters.BackBufferHeight, DepthFormat.D24S8, MultiSampleType.None, 0, true);
+            depthStencil = d3dDevice.CreateDepthStencilSurface(D3DDevice.Instance.PresentationParameters.BackBufferWidth, D3DDevice.Instance.PresentationParameters.BackBufferHeight, Format.D24S8, MultisampleType.None, 0, true);
 
-            glowyObjectsFrameBuffer = new Texture(d3dDevice, d3dDevice.PresentationParameters.BackBufferWidth, d3dDevice.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.X8R8G8B8, Pool.Default);
+            glowyObjectsFrameBuffer = new Texture(d3dDevice, D3DDevice.Instance.PresentationParameters.BackBufferWidth, D3DDevice.Instance.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.X8R8G8B8, Pool.Default);
 
-            bloomHorizontalFrameBuffer = new Texture(d3dDevice, d3dDevice.PresentationParameters.BackBufferWidth, d3dDevice.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.X8R8G8B8, Pool.Default);
+            bloomHorizontalFrameBuffer = new Texture(d3dDevice, D3DDevice.Instance.PresentationParameters.BackBufferWidth, D3DDevice.Instance.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.X8R8G8B8, Pool.Default);
 
-            bloomVerticalFrameBuffer = new Texture(d3dDevice, d3dDevice.PresentationParameters.BackBufferWidth, d3dDevice.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.X8R8G8B8, Pool.Default);
+            bloomVerticalFrameBuffer = new Texture(d3dDevice, D3DDevice.Instance.PresentationParameters.BackBufferWidth, D3DDevice.Instance.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.X8R8G8B8, Pool.Default);
 
-            sceneFrameBuffer = new Texture(d3dDevice, d3dDevice.PresentationParameters.BackBufferWidth, d3dDevice.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.X8R8G8B8, Pool.Default);
+            sceneFrameBuffer = new Texture(d3dDevice, D3DDevice.Instance.PresentationParameters.BackBufferWidth, D3DDevice.Instance.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.X8R8G8B8, Pool.Default);
         }
 
         private void ConfigureBlinnForGround()
@@ -343,7 +343,7 @@ namespace TGC.Examples.ShadersExamples
         {
             var d3dDevice = D3DDevice.Instance.Device;
 
-            fullScreenQuad = new VertexBuffer(typeof(CustomVertex.PositionTextured), 4, d3dDevice, Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
+            fullScreenQuad = new VertexBuffer(d3dDevice, 4 * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
             fullScreenQuad.SetData(fullScreenQuadVertices, 0, LockFlags.None);
         }
 

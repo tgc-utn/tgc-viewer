@@ -1,4 +1,4 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Drawing;
 using System.Windows.Forms;
 using TGC.Core.Direct3D;
@@ -114,7 +114,7 @@ namespace TGC.Examples.GeometryBasics
 
             //Rotación, converitr a radianes
             var rotation = rotationModifier.Value;
-            sphere.Rotation = new TGCVector3(Geometry.DegreeToRadian(rotation.X), Geometry.DegreeToRadian(rotation.Y), Geometry.DegreeToRadian(rotation.Z));
+            sphere.Rotation = new TGCVector3(FastMath.ToRad(rotation.X), FastMath.ToRad(rotation.Y), FastMath.ToRad(rotation.Z));
 
             //Offset de textura
             sphere.UVOffset = offsetModifier.Value;

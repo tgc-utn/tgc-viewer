@@ -1,4 +1,4 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using SharpDX.DirectInput;
 using System;
 using System.Collections.Generic;
@@ -417,7 +417,7 @@ namespace TGC.Examples.Multiplayer
             //Si hubo rotacion
             if (rotating)
             {
-                meshPrincipal.RotateY(Geometry.DegreeToRadian(rotate * ElapsedTime));
+                meshPrincipal.RotateY(FastMath.ToRad(rotate * ElapsedTime));
                 this.camaraInterna.rotateY(rotate);
             }
 

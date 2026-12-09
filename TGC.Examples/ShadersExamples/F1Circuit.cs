@@ -1,11 +1,11 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
 using TGC.Core.Shaders;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.ShadersExamples
 {
@@ -89,7 +89,7 @@ namespace TGC.Examples.ShadersExamples
         public void CrearRuta(string mediaDir)
         {
             //Dispose de VertexBuffer anterior, si habia
-            if (vb != null && !vb.Disposed)
+            if (vb != null && !vb.IsDisposed)
             {
                 vb.Dispose();
             }
@@ -104,8 +104,7 @@ namespace TGC.Examples.ShadersExamples
 
             //Crear vertexBuffer
             totalVertices = cant_ptos_ruta * 6 + cant_carteles * 4;
-            vb = new VertexBuffer(typeof(CustomVertex.PositionTextured), totalVertices, D3DDevice.Instance.Device,
-                Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
+            vb = new VertexBuffer(D3DDevice.Instance.Device, totalVertices * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
 
             //Cargar vertices
             var dataIdx = 0;
@@ -187,7 +186,7 @@ namespace TGC.Examples.ShadersExamples
         public void loadTextures(string mediaDir)
         {
             //Dispose textura anterior, si habia
-            if (textura_piso != null && !textura_piso.Disposed)
+            if (textura_piso != null && !textura_piso.IsDisposed)
             {
                 textura_piso.Dispose();
             }
@@ -195,11 +194,11 @@ namespace TGC.Examples.ShadersExamples
             var d3dDevice = D3DDevice.Instance.Device;
 
             var MyMediaDir = mediaDir + "Texturas\\f1\\";
-            textura_piso = Texture.FromBitmap(d3dDevice, (Bitmap)Image.FromFile(MyMediaDir + "f1piso2.png"), Usage.None,
+            textura_piso = D3DExtensions.TextureFromBitmap(d3dDevice, (Bitmap)Image.FromFile(MyMediaDir + "f1piso2.png"), Usage.None,
                 Pool.Managed);
-            textura_guardrail = Texture.FromBitmap(d3dDevice, (Bitmap)Image.FromFile(MyMediaDir + "guardrail.png"),
+            textura_guardrail = D3DExtensions.TextureFromBitmap(d3dDevice, (Bitmap)Image.FromFile(MyMediaDir + "guardrail.png"),
                 Usage.None, Pool.Managed);
-            textura_cartel = Texture.FromBitmap(d3dDevice, (Bitmap)Image.FromFile(MyMediaDir + "cartel1.png"),
+            textura_cartel = D3DExtensions.TextureFromBitmap(d3dDevice, (Bitmap)Image.FromFile(MyMediaDir + "cartel1.png"),
                 Usage.None, Pool.Managed);
         }
 
@@ -208,12 +207,12 @@ namespace TGC.Examples.ShadersExamples
             var device = D3DDevice.Instance.Device;
             TGCShaders.Instance.SetShaderMatrixIdentity(effect);
             device.VertexFormat = CustomVertex.PositionTextured.Format;
-            device.SetStreamSource(0, vb, 0);
+            device.SetStreamSource(0, vb, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
 
             // primero dibujo los objetos opacos:
             // piso de la ruta
-            effect.SetValue("texDiffuseMap", textura_piso);
-            device.RenderState.AlphaBlendEnable = false;
+            effect.SetTexture("texDiffuseMap", textura_piso);
+            device.SetRenderState(RenderState.AlphaBlendEnable, false);
             var numPasses = effect.Begin(0);
             for (var n = 0; n < numPasses; n++)
             {
@@ -266,11 +265,11 @@ namespace TGC.Examples.ShadersExamples
 
             // Ahora los objetos transparentes (el guarda rail, y los carteles)
             // guarda rail
-            device.RenderState.AlphaBlendEnable = true;
+            device.SetRenderState(RenderState.AlphaBlendEnable, true);
             TGCShaders.Instance.SetShaderMatrixIdentity(effect);
             device.VertexFormat = CustomVertex.PositionTextured.Format;
-            device.SetStreamSource(0, vb, 0);
-            effect.SetValue("texDiffuseMap", textura_guardrail);
+            device.SetStreamSource(0, vb, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
+            effect.SetTexture("texDiffuseMap", textura_guardrail);
             numPasses = effect.Begin(0);
             for (var n = 0; n < numPasses; n++)
             {
@@ -282,7 +281,7 @@ namespace TGC.Examples.ShadersExamples
             effect.End();
 
             // carteles
-            effect.SetValue("texDiffuseMap", textura_cartel);
+            effect.SetTexture("texDiffuseMap", textura_cartel);
             numPasses = effect.Begin(0);
             for (var n = 0; n < numPasses; n++)
             {

@@ -1,14 +1,16 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using TGC.Core.BoundingVolumes;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.MeshFactory;
 using TGC.Core.PortalRendering;
 using TGC.Core.Textures;
+using SharpDX;
 
 namespace TGC.Core.SceneLoader
 {
@@ -241,7 +243,7 @@ namespace TGC.Core.SceneLoader
             TgcSceneLoaderMaterialAux[] materialsArray, TgcMeshData meshData)
         {
             //Crear Mesh
-            var mesh = new Mesh(meshData.coordinatesIndices.Length / 3, meshData.coordinatesIndices.Length,
+            var mesh = new D3DMesh(meshData.coordinatesIndices.Length / 3, meshData.coordinatesIndices.Length,
                 MeshFlags.Managed, DiffuseMapAndLightmapVertexElements, D3DDevice.Instance.Device);
 
             //Cargar vertexBuffer
@@ -361,7 +363,7 @@ namespace TGC.Core.SceneLoader
         private TgcMesh crearMeshDiffuseMap(TgcSceneLoaderMaterialAux[] materialsArray, TgcMeshData meshData)
         {
             //Crear Mesh
-            var mesh = new Mesh(meshData.coordinatesIndices.Length / 3, meshData.coordinatesIndices.Length,
+            var mesh = new D3DMesh(meshData.coordinatesIndices.Length / 3, meshData.coordinatesIndices.Length,
                 MeshFlags.Managed, DiffuseMapVertexElements, D3DDevice.Instance.Device);
 
             //Cargar VertexBuffer
@@ -471,7 +473,7 @@ namespace TGC.Core.SceneLoader
         private TgcMesh crearMeshSoloColor(TgcMeshData meshData)
         {
             //Crear Mesh
-            var mesh = new Mesh(meshData.coordinatesIndices.Length / 3, meshData.coordinatesIndices.Length,
+            var mesh = new D3DMesh(meshData.coordinatesIndices.Length / 3, meshData.coordinatesIndices.Length,
                 MeshFlags.Managed, VertexColorVertexElements, D3DDevice.Instance.Device);
 
             //Cargar VertexBuffer
@@ -599,17 +601,17 @@ namespace TGC.Core.SceneLoader
             //Crear material
             var material = new Material();
             matAux.materialId = material;
-            material.AmbientColor = new ColorValue(
+            material.Ambient = new Color4(
                 materialData.ambientColor[0],
                 materialData.ambientColor[1],
                 materialData.ambientColor[2],
                 materialData.ambientColor[3]);
-            material.DiffuseColor = new ColorValue(
+            material.Diffuse = new Color4(
                 materialData.diffuseColor[0],
                 materialData.diffuseColor[1],
                 materialData.diffuseColor[2],
                 materialData.diffuseColor[3]);
-            material.SpecularColor = new ColorValue(
+            material.Specular = new Color4(
                 materialData.specularColor[0],
                 materialData.specularColor[1],
                 materialData.specularColor[2],

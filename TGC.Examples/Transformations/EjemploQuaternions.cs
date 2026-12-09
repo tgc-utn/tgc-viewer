@@ -1,4 +1,4 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Windows.Forms;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -51,9 +51,9 @@ namespace TGC.Examples.Transformations
         public override void Update()
         {
             var rot = rotacionModifier.Value;
-            rot.X = Geometry.DegreeToRadian(rot.X);
-            rot.Y = Geometry.DegreeToRadian(rot.Y);
-            rot.Z = Geometry.DegreeToRadian(rot.Z);
+            rot.X = FastMath.ToRad(rot.X);
+            rot.Y = FastMath.ToRad(rot.Y);
+            rot.Z = FastMath.ToRad(rot.Z);
 
             //Rotacion Euler
             eulerMesh.Transform = baseScaleRotation *

@@ -1,5 +1,6 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.MeshFactory;
@@ -81,7 +82,7 @@ namespace TGC.Examples.MeshExamples
         ///     Primer constructor de TgcMesh.
         ///     No se hace nada, solo se llama al constructor del padre.
         /// </summary>
-        public MyCustomMesh(Mesh mesh, string name, MeshRenderType renderType)
+        public MyCustomMesh(D3DMesh mesh, string name, MeshRenderType renderType)
             : base(mesh, name, renderType)
         {
         }
@@ -102,13 +103,13 @@ namespace TGC.Examples.MeshExamples
         public new void Render()
         {
             //Cambiamos a modo WireFrame
-            D3DDevice.Instance.Device.RenderState.FillMode = FillMode.WireFrame;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.FillMode, FillMode.Wireframe);
 
             //Llamamos al metodo original del padre
             base.Render();
 
             //Restrablecemos modo solido
-            D3DDevice.Instance.Device.RenderState.FillMode = FillMode.Solid;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.FillMode, FillMode.Solid);
         }
     }
 
@@ -119,7 +120,7 @@ namespace TGC.Examples.MeshExamples
     /// </summary>
     public class MyCustomMeshFactory : IMeshFactory
     {
-        public TgcMesh createNewMesh(Mesh d3dMesh, string meshName, TgcMesh.MeshRenderType renderType)
+        public TgcMesh createNewMesh(D3DMesh d3dMesh, string meshName, TgcMesh.MeshRenderType renderType)
         {
             return new MyCustomMesh(d3dMesh, meshName, renderType);
         }

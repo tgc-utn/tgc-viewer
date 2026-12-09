@@ -1,5 +1,5 @@
 using System;
-using D3DGeometry = Microsoft.DirectX.Direct3D;
+using SharpDX;
 
 namespace TGC.Core.Mathematica
 {
@@ -255,7 +255,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Valor en grados</returns>
         public static float ToDeg(float x)
         {
-            return D3DGeometry.Geometry.RadianToDegree(x);
+            return MathUtil.RadiansToDegrees(x);
         }
 
         /// <summary>
@@ -265,7 +265,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Valor en radianes</returns>
         public static float ToRad(float x)
         {
-            return D3DGeometry.Geometry.DegreeToRadian(x);
+            return MathUtil.DegreesToRadians(x);
         }
 
         /// <summary>

@@ -7,6 +7,7 @@ using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
+using SharpDX.Direct3D9;
 
 namespace TGC.Examples.MeshExamples
 {
@@ -67,8 +68,8 @@ namespace TGC.Examples.MeshExamples
         public override void Update()
         {
             //Se cambia el valor por defecto del farplane para evitar cliping de farplane.
-            D3DDevice.Instance.Device.Transform.Projection = TGCMatrix.PerspectiveFovLH(D3DDevice.Instance.FieldOfView, D3DDevice.Instance.AspectRatio,
-                    D3DDevice.Instance.ZNearPlaneDistance, D3DDevice.Instance.ZFarPlaneDistance * 2f).ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(D3DDevice.Instance.FieldOfView, D3DDevice.Instance.AspectRatio,
+                    D3DDevice.Instance.ZNearPlaneDistance, D3DDevice.Instance.ZFarPlaneDistance * 2f).ToMatrix());
 
             //Se actualiza la posicion del skybox.
             if (moveWithCameraModifier.Value)

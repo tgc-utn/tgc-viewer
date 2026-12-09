@@ -1,13 +1,13 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Collections.Generic;
 using System.Drawing;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
 using TGC.Core.Shaders;
 using TGC.Core.Textures;
 using TGC.Core.Utils;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Core.BoundingVolumes
 {
@@ -499,9 +499,9 @@ namespace TGC.Core.BoundingVolumes
         public Rectangle projectToScreen()
         {
             var viewport = D3DDevice.Instance.Device.Viewport;
-            var world = D3DDevice.Instance.Device.Transform.World;
-            var view = D3DDevice.Instance.Device.Transform.View;
-            var proj = D3DDevice.Instance.Device.Transform.Projection;
+            var world = D3DDevice.Instance.Device.GetTransform(TransformState.World);
+            var view = D3DDevice.Instance.Device.GetTransform(TransformState.View);
+            var proj = D3DDevice.Instance.Device.GetTransform(TransformState.Projection);
 
             //Proyectar los 8 corners del BoundingBox
             var projVertices = computeCorners();

@@ -1,6 +1,7 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -9,6 +10,7 @@ using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
+using TGC.Core.Direct3D;
 
 namespace TGC.Examples.ShadersExamples
 {
@@ -103,9 +105,9 @@ namespace TGC.Examples.ShadersExamples
                 //Cargar variables shader
                 mesh.Effect.SetValue("lightPosition", TGCVector3.TGCVector3ToFloat4Array(lightPos));
                 mesh.Effect.SetValue("eyePosition", TGCVector3.TGCVector3ToFloat4Array(Camera.Position));
-                mesh.Effect.SetValue("ambientColor", ColorValue.FromColor(ambientModifier.Value));
-                mesh.Effect.SetValue("diffuseColor", ColorValue.FromColor(diffuseModifier.Value));
-                mesh.Effect.SetValue("specularColor", ColorValue.FromColor(specularModifier.Value));
+                mesh.Effect.SetVector("ambientColor", ambientModifier.Value.ToColor4());
+                mesh.Effect.SetVector("diffuseColor", diffuseModifier.Value.ToColor4());
+                mesh.Effect.SetVector("specularColor", specularModifier.Value.ToColor4());
                 mesh.Effect.SetValue("specularExp", specularExModifier.Value);
             }
 

@@ -1,6 +1,7 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Geometry;
 using TGC.Core.Input;
 using TGC.Core.Mathematica;
@@ -9,7 +10,7 @@ using TGC.Core.Terrain;
 using TGC.Core.UserControls;
 using TGC.Core.UserControls.Modifier;
 using TGC.Examples.Example;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
+using TGC.Core.Direct3D;
 
 namespace Examples.Shaders
 {
@@ -96,7 +97,7 @@ namespace Examples.Shaders
             // mesh principal
             scene = loader.loadSceneFromFile(MediaDir + "ModelosTgc\\Sphere\\Sphere-TgcScene.xml");
             Bitmap b = (Bitmap)Bitmap.FromFile(MyMediaDir + "Heighmaps\\grid.jpg");
-            g_pBaseTexture = Texture.FromBitmap(d3dDevice, b, Usage.None, Pool.Managed);
+            g_pBaseTexture = D3DExtensions.TextureFromBitmap(d3dDevice, b, Usage.None, Pool.Managed);
             b.Dispose();
             mesh = scene.Meshes[0];
             mesh.Scale = new TGCVector3(0.5f, 0.5f, 0.5f);
@@ -107,7 +108,7 @@ namespace Examples.Shaders
 
             //Cargar Shader
             string compilationErrors;
-            effect = Effect.FromFile(d3dDevice, MyShaderDir + "GPUCompute.fx", null, null, ShaderFlags.None, null, out compilationErrors);
+            effect = D3DExtensions.EffectFromFile(d3dDevice, MyShaderDir + "GPUCompute.fx", ShaderFlags.None, out compilationErrors);
             if (effect == null)
             {
                 throw new Exception("Error al cargar shader. Errores: " + compilationErrors);
@@ -139,7 +140,7 @@ namespace Examples.Shaders
 
             float aspectRatio = (float)GuiController.Instance.Panel3d.Width / GuiController.Instance.Panel3d.Height;
             GuiController.Instance.CurrentCamera.updateCamera();
-            d3dDevice.Transform.Projection = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(45.0f), aspectRatio, 5f, 40000f);
+            d3dDevice.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(FastMath.ToRad(45.0f), aspectRatio, 5f, 40000f));
 
             // Creo el mapa de velocidad
             g_pVelocidad = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A32B32G32R32F, Pool.Default);
@@ -149,7 +150,7 @@ namespace Examples.Shaders
             g_pPosOut = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A32B32G32R32F, Pool.Default);
 
             // stencil compatible sin multisampling
-            g_pDepthStencil = d3dDevice.CreateDepthStencilSurface(MAX_DS, MAX_DS, DepthFormat.D24S8, MultiSampleType.None, 0, true);
+            g_pDepthStencil = d3dDevice.CreateDepthStencilSurface(MAX_DS, MAX_DS, Format.D24S8, MultisampleType.None, 0, true);
 
             // temporaria para recuperar los valores
             g_pTempVel = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, 0, Format.A32B32G32R32F, Pool.SystemMemory);
@@ -158,12 +159,12 @@ namespace Examples.Shaders
             effect.SetValue("g_pVelocidad", g_pVelocidad);
             effect.SetValue("g_pPos", g_pPos);
             // Textura del heigmap
-            g_pHeightmap = TextureLoader.FromFile(d3dDevice, currentHeightmap);
+            g_pHeightmap = Texture.FromFile(d3dDevice, currentHeightmap);
             effect.SetValue("height_map", g_pHeightmap);
 
             // Resolucion de pantalla
-            effect.SetValue("screen_dx", d3dDevice.PresentationParameters.BackBufferWidth);
-            effect.SetValue("screen_dy", d3dDevice.PresentationParameters.BackBufferHeight);
+            effect.SetValue("screen_dx", D3DDevice.Instance.PresentationParameters.BackBufferWidth);
+            effect.SetValue("screen_dy", D3DDevice.Instance.PresentationParameters.BackBufferHeight);
             effect.SetValue("currentScaleXZ", currentScaleXZ);
             effect.SetValue("currentScaleY", currentScaleY);
 
@@ -179,19 +180,19 @@ namespace Examples.Shaders
                 new CustomVertex.PositionTextured(1,-1, 1, 1,1)
             };
             //vertex buffer de los triangulos
-            g_pVBV3D = new VertexBuffer(typeof(CustomVertex.PositionTextured), 4, d3dDevice, Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
+            g_pVBV3D = new VertexBuffer(d3dDevice, 4 * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
             g_pVBV3D.SetData(vertices, 0, LockFlags.None);
 
-            g_pVB = new VertexBuffer(typeof(CustomVertex.PositionColored), MAX_DS * MAX_DS, d3dDevice, Usage.Dynamic | Usage.None, CustomVertex.PositionColored.Format, Pool.Default);
+            g_pVB = new VertexBuffer(d3dDevice, (MAX_DS * MAX_DS) * SharpDX.Utilities.SizeOf<CustomVertex.PositionColored>(), Usage.Dynamic | Usage.None, CustomVertex.PositionColored.Format, Pool.Default);
 
             // inicializo el mapa de velocidades
             Device device = GuiController.Instance.D3dDevice;
-            TGCMatrix ant_Proj = device.Transform.Projection;
-            TGCMatrix ant_World = device.Transform.World;
-            TGCMatrix ant_View = device.Transform.View;
-            device.Transform.Projection = TGCMatrix.Identity;
-            device.Transform.World = TGCMatrix.Identity;
-            device.Transform.View = TGCMatrix.Identity;
+            TGCMatrix ant_Proj = device.GetTransform(TransformState.Projection);
+            TGCMatrix ant_World = device.GetTransform(TransformState.World);
+            TGCMatrix ant_View = device.GetTransform(TransformState.View);
+            device.SetTransform(TransformState.Projection, TGCMatrix.Identity);
+            device.SetTransform(TransformState.World, TGCMatrix.Identity);
+            device.SetTransform(TransformState.View, TGCMatrix.Identity);
 
             // rt1 = velocidad
             Surface pOldRT = device.GetRenderTarget(0);
@@ -208,7 +209,7 @@ namespace Examples.Shaders
             device.BeginScene();
             effect.Technique = "ComputeVel";
             device.VertexFormat = CustomVertex.PositionTextured.Format;
-            device.SetStreamSource(0, g_pVBV3D, 0);
+            device.SetStreamSource(0, g_pVBV3D, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
             effect.Begin(FX.None);
             effect.BeginPass(0);
             device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
@@ -223,9 +224,9 @@ namespace Examples.Shaders
             device.SetRenderTarget(1, null);
             device.DepthStencilSurface = pOldDS;
             // restauro las Transf.
-            device.Transform.Projection = ant_Proj;
-            device.Transform.World = ant_World;
-            device.Transform.View = ant_View;
+            device.SetTransform(TransformState.Projection, ant_Proj);
+            device.SetTransform(TransformState.World, ant_World);
+            device.SetTransform(TransformState.View, ant_View);
 
             Modifiers.addBoolean("dibujar_terreno", "Dibujar Terreno", true);
         }
@@ -263,15 +264,15 @@ namespace Examples.Shaders
                 LookFrom = LookFrom - vdir * (d3dInput.WheelPos * 500);
             }
 
-            device.Transform.View = TGCMatrix.LookAtLH(LookFrom, LookAt, new TGCVector3(0, 1, 0));
+            device.SetTransform(TransformState.View, TGCMatrix.LookAtLH(LookFrom, LookAt, new TGCVector3(0, 1, 0)));
 
-            TGCMatrix ant_Proj = device.Transform.Projection;
-            TGCMatrix ant_World = device.Transform.World;
-            TGCMatrix ant_View = device.Transform.View;
-            device.Transform.Projection = TGCMatrix.Identity;
-            device.Transform.World = TGCMatrix.Identity;
-            device.Transform.View = TGCMatrix.Identity;
-            device.SetRenderState(RenderStates.AlphaBlendEnable, false);
+            TGCMatrix ant_Proj = device.GetTransform(TransformState.Projection);
+            TGCMatrix ant_World = device.GetTransform(TransformState.World);
+            TGCMatrix ant_View = device.GetTransform(TransformState.View);
+            device.SetTransform(TransformState.Projection, TGCMatrix.Identity);
+            device.SetTransform(TransformState.World, TGCMatrix.Identity);
+            device.SetTransform(TransformState.View, TGCMatrix.Identity);
+            device.SetRenderState(RenderState.AlphaBlendEnable, false);
 
             // rt1= velocidad
             Surface pOldRT = device.GetRenderTarget(0);
@@ -291,7 +292,7 @@ namespace Examples.Shaders
             effect.SetValue("g_pVelocidad", g_pVelocidad);
             effect.SetValue("g_pPos", g_pPos);
             device.VertexFormat = CustomVertex.PositionTextured.Format;
-            device.SetStreamSource(0, g_pVBV3D, 0);
+            device.SetStreamSource(0, g_pVBV3D, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
             effect.Begin(FX.None);
             effect.BeginPass(1);
             device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
@@ -342,9 +343,9 @@ namespace Examples.Shaders
             g_pPosOut = aux;
 
             // dibujo pp dicho ----------------------------------------------
-            device.Transform.Projection = ant_Proj;
-            device.Transform.World = ant_World;
-            device.Transform.View = ant_View;
+            device.SetTransform(TransformState.Projection, ant_Proj);
+            device.SetTransform(TransformState.World, ant_World);
+            device.SetTransform(TransformState.View, ant_View);
 
             device.BeginScene();
             device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
@@ -372,11 +373,11 @@ namespace Examples.Shaders
             g_pVB.SetData(vertices, 0, LockFlags.None);
 
             device.VertexFormat = CustomVertex.PositionColored.Format;
-            device.SetStreamSource(0, g_pVB, 0);
+            device.SetStreamSource(0, g_pVB, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionColored>());
             device.SetTexture(0, null);
-            device.SetRenderState(RenderStates.PointSize, 32);
-            device.SetRenderState(RenderStates.PointScaleEnable, true);
-            device.SetRenderState(RenderStates.PointSpriteEnable, true);
+            device.SetRenderState(RenderState.PointSize, 32);
+            device.SetRenderState(RenderState.PointScaleEnable, true);
+            device.SetRenderState(RenderState.PointSpriteEnable, true);
             device.DrawPrimitives(PrimitiveType.PointList, 0, MAX_DS * MAX_DS);
             device.EndScene();
         }

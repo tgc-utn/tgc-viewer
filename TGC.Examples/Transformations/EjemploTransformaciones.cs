@@ -4,6 +4,7 @@ using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
+using SharpDX.Direct3D9;
 
 namespace TGC.Examples.Transformations
 {
@@ -59,14 +60,14 @@ namespace TGC.Examples.Transformations
             //Ignoramos la componente W
 
             // 7) Setear la matriz de World de DirectX
-            D3DDevice.Instance.Device.Transform.World = movimientoFinal.ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.World, movimientoFinal.ToMatrix());
 
             // 8) Crear una matriz de View mirando hacia un determinado punto y aplicarla a DirectX
             var posicionCamara = new TGCVector3(20, 10, 0);
             var haciaDondeMiro = TGCVector3.Empty;
             var upVector = TGCVector3.Up; //Indica donde es arriba y donde abajo
             var viewMatrix = TGCMatrix.LookAtLH(posicionCamara, haciaDondeMiro, upVector);
-            D3DDevice.Instance.Device.Transform.View = viewMatrix.ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.View, viewMatrix.ToMatrix());
 
             // 9) Crear una matriz de proyeccion y aplicarla en DirectX
             var fieldOfViewY = FastMath.ToRad(45.0f);
@@ -74,12 +75,12 @@ namespace TGC.Examples.Transformations
             var zNearPlaneDistance = 1f;
             var zFarPlaneDistance = 10000f;
             var projection = TGCMatrix.PerspectiveFovLH(fieldOfViewY, aspectRatio, zNearPlaneDistance, zFarPlaneDistance);
-            D3DDevice.Instance.Device.Transform.Projection = projection.ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.Projection, projection.ToMatrix());
 
             // 10) Proyectar manualmente un punto 3D a la pantalla (lo que normalmente se hace dentro del vertex shader)
             var q = new TGCVector3(100, -15, 2);
-            var worldViewProj = D3DDevice.Instance.Device.Transform.World * D3DDevice.Instance.Device.Transform.View *
-                                D3DDevice.Instance.Device.Transform.Projection;
+            var worldViewProj = ((SharpDX.Matrix)D3DDevice.Instance.Device.GetTransform(TransformState.World)) * ((SharpDX.Matrix)D3DDevice.Instance.Device.GetTransform(TransformState.View)) *
+                                D3DDevice.Instance.Device.GetTransform(TransformState.Projection);
             //Obtener la matriz final
             var projectedPoint = TGCVector3.Transform(q, TGCMatrix.FromMatrix(worldViewProj)); //Proyectar
             //Dividir por w
@@ -95,11 +96,11 @@ namespace TGC.Examples.Transformations
             var screenPoint2 = new Point(15, 100); //punto 2D de la pantalla
             var vAux = TGCVector3.Empty;
             vAux.X = (2.0f * screenPoint2.X / D3DDevice.Instance.Device.Viewport.Width - 1) /
-                     D3DDevice.Instance.Device.Transform.Projection.M11;
+                     D3DDevice.Instance.Device.GetTransform(TransformState.Projection).M11;
             vAux.Y = -(2.0f * screenPoint2.Y / D3DDevice.Instance.Device.Viewport.Height - 1) /
-                     D3DDevice.Instance.Device.Transform.Projection.M22;
+                     D3DDevice.Instance.Device.GetTransform(TransformState.Projection).M22;
             vAux.Z = 1.0f;
-            var inverseView = TGCMatrix.Invert(TGCMatrix.FromMatrix(D3DDevice.Instance.Device.Transform.View)); //Invertir ViewMatrix
+            var inverseView = TGCMatrix.Invert(TGCMatrix.FromMatrix(D3DDevice.Instance.Device.GetTransform(TransformState.View))); //Invertir ViewMatrix
             var origin = new TGCVector3(inverseView.M41, inverseView.M42, inverseView.M43);
             var direction = new TGCVector3(
                 vAux.X * inverseView.M11 + vAux.Y * inverseView.M21 + vAux.Z * inverseView.M31,

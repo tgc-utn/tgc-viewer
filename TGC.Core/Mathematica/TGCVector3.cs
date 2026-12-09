@@ -1,4 +1,5 @@
-﻿using Microsoft.DirectX;
+﻿using SharpDX;
+using SharpDX.Mathematics.Interop;
 using System;
 using TGC.Core.Utils;
 
@@ -109,7 +110,7 @@ namespace TGC.Core.Mathematica
         /// <param name="source">Source TGCVector3.</param>
         public void Add(TGCVector3 source)
         {
-            this.dxVector3.Add(source.ToVector3());
+            this.dxVector3 += source.ToVector3();
         }
 
         /// <summary>
@@ -134,7 +135,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCVector3 structure in barycentric coordinates.</returns>
         public static TGCVector3 BaryCentric(TGCVector3 v1, TGCVector3 v2, TGCVector3 v3, float f, float g)
         {
-            return new TGCVector3(Vector3.BaryCentric(v1.ToVector3(), v2.ToVector3(), v3.ToVector3(), f, g));
+            return new TGCVector3(Vector3.Barycentric(v1.ToVector3(), v2.ToVector3(), v3.ToVector3(), f, g));
         }
 
         /// <summary>
@@ -225,7 +226,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Returns the length of a 3-D vector.</returns>
         public static float Length(TGCVector3 source)
         {
-            return Vector3.Length(source.ToVector3());
+            return source.ToVector3().Length();
         }
 
         /// <summary>
@@ -234,7 +235,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A Single value that contains the vector's squared length.</returns>
         public float LengthSq()
         {
-            return dxVector3.LengthSq();
+            return dxVector3.LengthSquared();
         }
 
         /// <summary>
@@ -244,7 +245,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A Single value that contains the vector's squared length.</returns>
         public static float LengthSq(TGCVector3 source)
         {
-            return Vector3.LengthSq(source.ToVector3());
+            return source.ToVector3().LengthSquared();
         }
 
         /// <summary>
@@ -265,7 +266,7 @@ namespace TGC.Core.Mathematica
         /// <param name="source">Source TGCVector3.</param>
         public void Maximize(TGCVector3 source)
         {
-            this.dxVector3.Maximize(source.ToVector3());
+            this.dxVector3 = Vector3.Max(this.dxVector3, source.ToVector3());
         }
 
         /// <summary>
@@ -276,7 +277,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A Vector3 structure that is made up of the largest components of the two vectors.</returns>
         public static TGCVector3 Maximize(TGCVector3 left, TGCVector3 right)
         {
-            return new TGCVector3(Vector3.Maximize(left.ToVector3(), right.ToVector3()));
+            return new TGCVector3(Vector3.Max(left.ToVector3(), right.ToVector3()));
         }
 
         /// <summary>
@@ -285,7 +286,7 @@ namespace TGC.Core.Mathematica
         /// <param name="source">Source TGCVector3.</param>
         public void Minimize(TGCVector3 source)
         {
-            this.dxVector3.Minimize(source.ToVector3());
+            this.dxVector3 = Vector3.Min(this.dxVector3, source.ToVector3());
         }
 
         /// <summary>
@@ -296,7 +297,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A Vector3 structure that is made up of the smallest components of the two vectors.</returns>
         public static TGCVector3 Minimize(TGCVector3 left, TGCVector3 right)
         {
-            return new TGCVector3(Vector3.Minimize(left.ToVector3(), right.ToVector3()));
+            return new TGCVector3(Vector3.Min(left.ToVector3(), right.ToVector3()));
         }
 
         /// <summary>
@@ -305,7 +306,7 @@ namespace TGC.Core.Mathematica
         /// <param name="s">Source Single value used as a multiplier.</param>
         public void Multiply(float s)
         {
-            this.dxVector3.Multiply(s);
+            this.dxVector3 *= s;
         }
 
         /// <summary>
@@ -365,7 +366,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Compares the current instance of a class to another instance to determine whether they are the same.</returns>
         public static bool operator ==(TGCVector3 left, TGCVector3 right)
         {
-            return left.ToVector3() == right.ToVector3();
+            return left.X == right.X && left.Y == right.Y && left.Z == right.Z;
         }
 
         /// <summary>
@@ -376,7 +377,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Value that is true if the objects are different, or false if they are the same.</returns>
         public static bool operator !=(TGCVector3 left, TGCVector3 right)
         {
-            return left.ToVector3() != right.ToVector3();
+            return !(left == right);
         }
 
         /// <summary>
@@ -431,7 +432,7 @@ namespace TGC.Core.Mathematica
         /// <param name="world">A TGCMatrix structure that represents the world matrix.</param>
         public void Project(object viewport, TGCMatrix projection, TGCMatrix view, TGCMatrix world)
         {
-            this.dxVector3.Project(viewport, projection.ToMatrix(), view.ToMatrix(), world.ToMatrix());
+            this.dxVector3 = Project(this, viewport, projection, view, world).dxVector3;
         }
 
         /// <summary>
@@ -445,7 +446,9 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCVector3 structure that is the vector projected from object space into screen space.</returns>
         public static TGCVector3 Project(TGCVector3 v, object viewport, TGCMatrix projection, TGCMatrix view, TGCMatrix world)
         {
-            return new TGCVector3(Vector3.Project(v.ToVector3(), viewport, projection.ToMatrix(), view.ToMatrix(), world.ToMatrix()));
+            var vp = ToViewport(viewport);
+            return new TGCVector3(Vector3.Project(v.ToVector3(), vp.X, vp.Y, vp.Width, vp.Height, vp.MinDepth, vp.MaxDepth,
+                world.ToMatrix() * view.ToMatrix() * projection.ToMatrix()));
         }
 
         /// <summary>
@@ -454,7 +457,7 @@ namespace TGC.Core.Mathematica
         /// <param name="scalingFactor">Scaling value.</param>
         public void Scale(float scalingFactor)
         {
-            this.dxVector3.Scale(scalingFactor);
+            this.dxVector3 *= scalingFactor;
         }
 
         /// <summary>
@@ -465,7 +468,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A Vector3 structure that is the scaled vector.</returns>
         public static TGCVector3 Scale(TGCVector3 source, float scalingFactor)
         {
-            return new TGCVector3(Vector3.Scale(source.ToVector3(), scalingFactor));
+            return new TGCVector3(Vector3.Multiply(source.ToVector3(), scalingFactor));
         }
 
         /// <summary>
@@ -474,7 +477,7 @@ namespace TGC.Core.Mathematica
         /// <param name="source">Source TGCVector3 structure to subtract from the current instance.</param>
         public void Subtract(TGCVector3 source)
         {
-            this.dxVector3.Subtract(source.ToVector3());
+            this.dxVector3 -= source.ToVector3();
         }
 
         /// <summary>
@@ -530,7 +533,7 @@ namespace TGC.Core.Mathematica
         /// <param name="sourceMatrix">Source TGCMatrix.</param>
         public void TransformCoordinate(TGCMatrix sourceMatrix)
         {
-            this.dxVector3.TransformCoordinate(sourceMatrix.ToMatrix());
+            this.dxVector3 = Vector3.TransformCoordinate(this.dxVector3, sourceMatrix.ToMatrix());
         }
 
         /// <summary>
@@ -566,7 +569,7 @@ namespace TGC.Core.Mathematica
         /// <param name="sourceMatrix">Source TGCMatrix.</param>
         public void TransformNormal(TGCMatrix sourceMatrix)
         {
-            this.dxVector3.TransformNormal(sourceMatrix.ToMatrix());
+            this.dxVector3 = Vector3.TransformNormal(this.dxVector3, sourceMatrix.ToMatrix());
         }
 
         /// <summary>
@@ -605,7 +608,7 @@ namespace TGC.Core.Mathematica
         /// <param name="world">A TGCMatrix structure that represents the world matrix.</param>
         public void Unproject(object viewport, TGCMatrix projection, TGCMatrix view, TGCMatrix world)
         {
-            this.dxVector3.Unproject(viewport, projection.ToMatrix(), view.ToMatrix(), world.ToMatrix());
+            this.dxVector3 = Unproject(this, viewport, projection, view, world).dxVector3;
         }
 
         /// <summary>
@@ -619,13 +622,34 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCVector3 structure that is the vector projected from screen space into object space.</returns>
         public static TGCVector3 Unproject(TGCVector3 v, object viewport, TGCMatrix projection, TGCMatrix view, TGCMatrix world)
         {
-            return new TGCVector3(Vector3.Unproject(v.ToVector3(), viewport, projection.ToMatrix(), view.ToMatrix(), world.ToMatrix()));
+            var vp = ToViewport(viewport);
+            return new TGCVector3(Vector3.Unproject(v.ToVector3(), vp.X, vp.Y, vp.Width, vp.Height, vp.MinDepth, vp.MaxDepth,
+                world.ToMatrix() * view.ToMatrix() * projection.ToMatrix()));
         }
 
         /// <summary>
         /// Get the DX Vector3 wrapped to be use in DX primitives.
         /// </summary>
         /// <returns>The DX Vector3 wrapped</returns>
+        /// <summary>
+        ///     Convierte el viewport que reciben Project y Unproject: el Viewport del device (RawViewport) o un
+        ///     ViewportF/Viewport de SharpDX.
+        /// </summary>
+        private static ViewportF ToViewport(object viewport)
+        {
+            switch (viewport)
+            {
+                case RawViewport raw:
+                    return new ViewportF(raw.X, raw.Y, raw.Width, raw.Height, raw.MinDepth, raw.MaxDepth);
+                case ViewportF viewportF:
+                    return viewportF;
+                case Viewport sharpDxViewport:
+                    return sharpDxViewport;
+                default:
+                    throw new ArgumentException("Se esperaba el Viewport del device.", nameof(viewport));
+            }
+        }
+
         private Vector3 ToVector3()
         {
             return this.dxVector3;

@@ -1,11 +1,13 @@
-using Microsoft.DirectX;
-using Microsoft.DirectX.Direct3D;
+using SharpDX;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
 using TGC.Core.Textures;
+using Color = System.Drawing.Color;
 
 namespace TGC.Core.Terrain
 {
@@ -151,7 +153,7 @@ namespace TGC.Core.Terrain
             for (var i = 0; i < Faces.Length; i++)
             {
                 //Crear mesh de D3D
-                var m = new Mesh(2, 4, MeshFlags.Managed, TgcSceneLoader.DiffuseMapVertexElements,
+                var m = new D3DMesh(2, 4, MeshFlags.Managed, TgcSceneLoader.DiffuseMapVertexElements,
                     D3DDevice.Instance.Device);
                 var skyFace = (SkyFaces)i;
 
@@ -191,7 +193,7 @@ namespace TGC.Core.Terrain
         /// <summary>
         ///     Crear Vertices segun la cara pedida
         /// </summary>
-        private void CargarVertices(SkyFaces face, GraphicsStream data, int color)
+        private void CargarVertices(SkyFaces face, DataStream data, int color)
         {
             switch (face)
             {
@@ -224,7 +226,7 @@ namespace TGC.Core.Terrain
         /// <summary>
         ///     Crear vertices para la cara Up
         /// </summary>
-        private void CargarVerticesUp(GraphicsStream data, int color)
+        private void CargarVerticesUp(DataStream data, int color)
         {
             TgcSceneLoader.DiffuseMapVertex v;
             var n = TGCVector3.Up;
@@ -281,7 +283,7 @@ namespace TGC.Core.Terrain
         /// <summary>
         ///     Crear vertices para la cara Down
         /// </summary>
-        private void CargarVerticesDown(GraphicsStream data, int color)
+        private void CargarVerticesDown(DataStream data, int color)
         {
             TgcSceneLoader.DiffuseMapVertex v;
             var n = TGCVector3.Down;
@@ -338,7 +340,7 @@ namespace TGC.Core.Terrain
         /// <summary>
         ///     Crear vertices para la cara Front
         /// </summary>
-        private void CargarVerticesFront(GraphicsStream data, int color)
+        private void CargarVerticesFront(DataStream data, int color)
         {
             TgcSceneLoader.DiffuseMapVertex v;
             var n = TGCVector3.Down;
@@ -395,7 +397,7 @@ namespace TGC.Core.Terrain
         /// <summary>
         ///     Crear vertices para la cara Back
         /// </summary>
-        private void CargarVerticesBack(GraphicsStream data, int color)
+        private void CargarVerticesBack(DataStream data, int color)
         {
             TgcSceneLoader.DiffuseMapVertex v;
             var n = TGCVector3.Down;
@@ -452,7 +454,7 @@ namespace TGC.Core.Terrain
         /// <summary>
         ///     Crear vertices para la cara Right
         /// </summary>
-        private void CargarVerticesRight(GraphicsStream data, int color)
+        private void CargarVerticesRight(DataStream data, int color)
         {
             TgcSceneLoader.DiffuseMapVertex v;
             var n = TGCVector3.Down;
@@ -509,7 +511,7 @@ namespace TGC.Core.Terrain
         /// <summary>
         ///     Crear vertices para la cara Left
         /// </summary>
-        private void CargarVerticesLeft(GraphicsStream data, int color)
+        private void CargarVerticesLeft(DataStream data, int color)
         {
             TgcSceneLoader.DiffuseMapVertex v;
             var n = TGCVector3.Down;

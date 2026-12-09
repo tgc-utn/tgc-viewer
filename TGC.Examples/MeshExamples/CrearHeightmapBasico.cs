@@ -1,13 +1,13 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.MeshExamples
 {
@@ -87,7 +87,7 @@ namespace TGC.Examples.MeshExamples
 
             //Crear vertexBuffer
             totalVertices = 2 * 3 * (heightmap.GetLength(0) - 1) * (heightmap.GetLength(1) - 1);
-            vbTerrain = new VertexBuffer(typeof(CustomVertex.PositionTextured), totalVertices, d3dDevice, Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
+            vbTerrain = new VertexBuffer(d3dDevice, totalVertices * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
 
             //Crear array temporal de vertices
             var dataIdx = 0;
@@ -136,7 +136,7 @@ namespace TGC.Examples.MeshExamples
             //Rotar e invertir textura
             var b = (Bitmap)Image.FromFile(path);
             b.RotateFlip(RotateFlipType.Rotate90FlipX);
-            terrainTexture = Texture.FromBitmap(d3dDevice, b, Usage.None, Pool.Managed);
+            terrainTexture = D3DExtensions.TextureFromBitmap(d3dDevice, b, Usage.None, Pool.Managed);
         }
 
         /// <summary>
@@ -203,7 +203,7 @@ namespace TGC.Examples.MeshExamples
             //Render terrain
             D3DDevice.Instance.Device.SetTexture(0, terrainTexture);
             D3DDevice.Instance.Device.VertexFormat = CustomVertex.PositionTextured.Format;
-            D3DDevice.Instance.Device.SetStreamSource(0, vbTerrain, 0);
+            D3DDevice.Instance.Device.SetStreamSource(0, vbTerrain, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
             D3DDevice.Instance.Device.DrawPrimitives(PrimitiveType.TriangleList, 0, totalVertices / 3);
 
             PostRender();

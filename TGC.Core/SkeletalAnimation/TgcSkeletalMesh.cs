@@ -1,8 +1,9 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using TGC.Core.BoundingVolumes;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;
@@ -65,7 +66,7 @@ namespace TGC.Core.SkeletalAnimation
         /// <summary>
         ///     Mesh de DirectX
         /// </summary>
-        protected Mesh d3dMesh;
+        protected D3DMesh d3dMesh;
 
         protected TGCTexture[] diffuseMaps;
 
@@ -126,7 +127,7 @@ namespace TGC.Core.SkeletalAnimation
         /// <param name="mesh">Mesh de DirectX</param>
         /// <param name="renderType">Formato de renderizado de la malla</param>
         /// <param name="bones">Datos de los huesos</param>
-        public TgcSkeletalMesh(Mesh mesh, string name, MeshRenderType renderType, TgcSkeletalBone[] bones)
+        public TgcSkeletalMesh(D3DMesh mesh, string name, MeshRenderType renderType, TgcSkeletalBone[] bones)
         {
             initData(mesh, name, renderType, bones);
         }
@@ -180,7 +181,7 @@ namespace TGC.Core.SkeletalAnimation
         /// <summary>
         ///     Mesh interna de DirectX
         /// </summary>
-        public Mesh D3dMesh
+        public D3DMesh D3dMesh
         {
             get { return d3dMesh; }
         }
@@ -418,7 +419,7 @@ namespace TGC.Core.SkeletalAnimation
             setShaderMatrix();
 
             //Enviar al shader el array de matrices de huesos para poder hacer skinning en el Vertex Shader
-            effect.SetValue("bonesMatWorldArray", TGCMatrix.ToMatrixArray(boneSpaceFinalTransforms));
+            effect.SetMatrixArray("bonesMatWorldArray", TGCMatrix.ToMatrixArray(boneSpaceFinalTransforms));
 
             //Renderizar malla
             if (!renderSkeleton)
@@ -502,6 +503,14 @@ namespace TGC.Core.SkeletalAnimation
             if (parentInstance != null)
             {
                 parentInstance = null;
+
+                //Salvo la VertexDeclaration, que cada instancia crea en initData.
+                if (vertexDeclaration != null)
+                {
+                    vertexDeclaration.Dispose();
+                    vertexDeclaration = null;
+                }
+
                 return;
             }
 
@@ -556,9 +565,12 @@ namespace TGC.Core.SkeletalAnimation
             }
             attachments = null;
 
-            //VertexDeclaration
-            vertexDeclaration.Dispose();
-            vertexDeclaration = null;
+            //VertexDeclaration (ya liberada si este mesh fue una instancia)
+            if (vertexDeclaration != null)
+            {
+                vertexDeclaration.Dispose();
+                vertexDeclaration = null;
+            }
         }
 
         /// <summary>
@@ -698,7 +710,7 @@ namespace TGC.Core.SkeletalAnimation
         /// <summary>
         ///     Cargar datos iniciales
         /// </summary>
-        protected void initData(Mesh mesh, string name, MeshRenderType renderType, TgcSkeletalBone[] bones)
+        protected void initData(D3DMesh mesh, string name, MeshRenderType renderType, TgcSkeletalBone[] bones)
         {
             d3dMesh = mesh;
             this.name = name;
@@ -1092,8 +1104,8 @@ namespace TGC.Core.SkeletalAnimation
         {
             if (AlphaBlendEnable)
             {
-                D3DDevice.Instance.Device.RenderState.AlphaTestEnable = true;
-                D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = true;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaTestEnable, true);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, true);
             }
         }
 
@@ -1102,8 +1114,8 @@ namespace TGC.Core.SkeletalAnimation
         /// </summary>
         protected void resetAlphaBlend()
         {
-            D3DDevice.Instance.Device.RenderState.AlphaTestEnable = false;
-            D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = false;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaTestEnable, false);
+            D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, false);
         }
 
         /// <summary>

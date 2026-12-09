@@ -1,4 +1,4 @@
-﻿using Microsoft.DirectX;
+﻿using SharpDX;
 using System;
 using TGC.Core.Utils;
 
@@ -74,7 +74,7 @@ namespace TGC.Core.Mathematica
         /// <param name="v">Source TGCVector2.</param>
         public void Add(TGCVector2 v)
         {
-            this.dxVector2.Add(v.ToVector2());
+            this.dxVector2 += v.ToVector2();
         }
 
         /// <summary>
@@ -99,7 +99,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCVector2 in barycentric coordinates.</returns>
         public static TGCVector2 BaryCentric(TGCVector2 v1, TGCVector2 v2, TGCVector2 v3, float f, float g)
         {
-            return new TGCVector2(Vector2.BaryCentric(v1.ToVector2(), v2.ToVector2(), v3.ToVector2(), f, g));
+            return new TGCVector2(Vector2.Barycentric(v1.ToVector2(), v2.ToVector2(), v3.ToVector2(), f, g));
         }
 
         /// <summary>
@@ -125,7 +125,7 @@ namespace TGC.Core.Mathematica
         /// <returns>The z component.</returns>
         public static float Ccw(TGCVector2 left, TGCVector2 right)
         {
-            return Vector2.Ccw(left.ToVector2(), right.ToVector2());
+            return left.X * right.Y - left.Y * right.X;
         }
 
         /// <summary>
@@ -192,7 +192,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Vector length.</returns>
         public static float Length(TGCVector2 source)
         {
-            return Vector2.Length(source.ToVector2());
+            return source.ToVector2().Length();
         }
 
         /// <summary>
@@ -201,7 +201,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Vector's squared length.</returns>
         public float LengthSq()
         {
-            return dxVector2.LengthSq();
+            return dxVector2.LengthSquared();
         }
 
         /// <summary>
@@ -211,7 +211,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Vector's squared length.</returns>
         public static float LengthSq(TGCVector2 source)
         {
-            return Vector2.LengthSq(source.ToVector2());
+            return source.ToVector2().LengthSquared();
         }
 
         /// <summary>
@@ -232,7 +232,7 @@ namespace TGC.Core.Mathematica
         /// <param name="source">Source TGCVector2.</param>
         public void Maximize(TGCVector2 source)
         {
-            this.dxVector2.Maximize(source.ToVector2());
+            this.dxVector2 = Vector2.Max(this.dxVector2, source.ToVector2());
         }
 
         /// <summary>
@@ -243,7 +243,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCVector2 structure that is made up of the largest components of the two vectors.</returns>
         public static TGCVector2 Maximize(TGCVector2 left, TGCVector2 right)
         {
-            return new TGCVector2(Vector2.Maximize(left.ToVector2(), right.ToVector2()));
+            return new TGCVector2(Vector2.Max(left.ToVector2(), right.ToVector2()));
         }
 
         /// <summary>
@@ -252,7 +252,7 @@ namespace TGC.Core.Mathematica
         /// <param name="source">Source TGCVector2.</param>
         public void Minimize(TGCVector2 source)
         {
-            this.dxVector2.Minimize(source.ToVector2());
+            this.dxVector2 = Vector2.Min(this.dxVector2, source.ToVector2());
         }
 
         /// <summary>
@@ -263,7 +263,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCVector2 that is made up of the smallest components of the two vectors.</returns>
         public static TGCVector2 Minimize(TGCVector2 left, TGCVector2 right)
         {
-            return new TGCVector2(Vector2.Minimize(left.ToVector2(), right.ToVector2()));
+            return new TGCVector2(Vector2.Min(left.ToVector2(), right.ToVector2()));
         }
 
         /// <summary>
@@ -272,7 +272,7 @@ namespace TGC.Core.Mathematica
         /// <param name="s">Source float value.</param>
         public void Multiply(float s)
         {
-            this.dxVector2.Multiply(s);
+            this.dxVector2 *= s;
         }
 
         /// <summary>
@@ -332,7 +332,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Value that is true if the objects are the same, or false if they are different.</returns>
         public static bool operator ==(TGCVector2 left, TGCVector2 right)
         {
-            return left.ToVector2() == right.ToVector2();
+            return left.X == right.X && left.Y == right.Y;
         }
 
         /// <summary>
@@ -343,7 +343,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Value that is true if the objects are different, or false if they are the same.</returns>
         public static bool operator !=(TGCVector2 left, TGCVector2 right)
         {
-            return left.ToVector2() != right.ToVector2();
+            return !(left == right);
         }
 
         /// <summary>
@@ -395,7 +395,7 @@ namespace TGC.Core.Mathematica
         /// <param name="scalingFactor">Scaling value.</param>
         public void Scale(float scalingFactor)
         {
-            this.dxVector2.Scale(scalingFactor);
+            this.dxVector2 *= scalingFactor;
         }
 
         /// <summary>
@@ -406,7 +406,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCVector2 that is the scaled vector.</returns>
         public static TGCVector2 Scale(TGCVector2 source, float scalingFactor)
         {
-            return new TGCVector2(Vector2.Scale(source.ToVector2(), scalingFactor));
+            return new TGCVector2(Vector2.Multiply(source.ToVector2(), scalingFactor));
         }
 
         /// <summary>
@@ -415,7 +415,7 @@ namespace TGC.Core.Mathematica
         /// <param name="source">Source TGCVector2 to subtract from the current TGCVector2 instance.</param>
         public void Subtract(TGCVector2 source)
         {
-            this.dxVector2.Subtract(source.ToVector2());
+            this.dxVector2 -= source.ToVector2();
         }
 
         /// <summary>
@@ -471,7 +471,7 @@ namespace TGC.Core.Mathematica
         /// <param name="sourceMatrix">Source TGCMatrix.</param>
         public void TransformCoordinate(TGCMatrix sourceMatrix)
         {
-            this.dxVector2.TransformCoordinate(sourceMatrix.ToMatrix());
+            this.dxVector2 = Vector2.TransformCoordinate(this.dxVector2, sourceMatrix.ToMatrix());
         }
 
         /// <summary>
@@ -507,7 +507,7 @@ namespace TGC.Core.Mathematica
         /// <param name="sourceMatrix">Source TGCMatrix.</param>
         public void TransformNormal(TGCMatrix sourceMatrix)
         {
-            this.dxVector2.TransformNormal(sourceMatrix.ToMatrix());
+            this.dxVector2 = Vector2.TransformNormal(this.dxVector2, sourceMatrix.ToMatrix());
         }
 
         /// <summary>
