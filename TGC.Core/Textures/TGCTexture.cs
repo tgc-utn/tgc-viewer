@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Drawing;
 using System.IO;
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using TGC.Core.Direct3D;
 
 namespace TGC.Core.Textures
@@ -79,7 +79,7 @@ namespace TGC.Core.Textures
             //Dispose de textura fuera de pool
             else
             {
-                if (D3DTexture != null && !D3DTexture.Disposed)
+                if (D3DTexture != null && !D3DTexture.IsDisposed)
                 {
                     D3DTexture.Dispose();
                     D3DTexture = null;
@@ -204,7 +204,7 @@ namespace TGC.Core.Textures
         {
             try
             {
-                var d3dTexture = TextureLoader.FromFile(d3dDevice, filePath);
+                var d3dTexture = Texture.FromFile(d3dDevice, filePath);
                 return new TGCTexture(fileName, filePath, d3dTexture, false);
             }
             catch (Exception ex)

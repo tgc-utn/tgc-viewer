@@ -1,10 +1,10 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Drawing;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.Shaders;
 using TGC.Core.Textures;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Core.Geometry
 {
@@ -23,8 +23,7 @@ namespace TGC.Core.Geometry
 
         public TgcArrow()
         {
-            vertexBuffer = new VertexBuffer(typeof(CustomVertex.PositionColored), 54, D3DDevice.Instance.Device,
-                Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionColored.Format, Pool.Default);
+            vertexBuffer = new VertexBuffer(D3DDevice.Instance.Device, 54 * SharpDX.Utilities.SizeOf<CustomVertex.PositionColored>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionColored.Format, Pool.Default);
 
             Thickness = 0.06f;
             HeadSize = new TGCVector2(0.3f, 0.6f);
@@ -232,7 +231,7 @@ namespace TGC.Core.Geometry
             TGCShaders.Instance.SetShaderMatrixIdentity(Effect);
             D3DDevice.Instance.Device.VertexDeclaration = TGCShaders.Instance.VdecPositionColored;
             Effect.Technique = Technique;
-            D3DDevice.Instance.Device.SetStreamSource(0, vertexBuffer, 0);
+            D3DDevice.Instance.Device.SetStreamSource(0, vertexBuffer, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionColored>());
 
             //Render con shader
             Effect.Begin(0);
@@ -247,7 +246,7 @@ namespace TGC.Core.Geometry
         /// </summary>
         public void Dispose()
         {
-            if (vertexBuffer != null && !vertexBuffer.Disposed)
+            if (vertexBuffer != null && !vertexBuffer.IsDisposed)
             {
                 vertexBuffer.Dispose();
             }

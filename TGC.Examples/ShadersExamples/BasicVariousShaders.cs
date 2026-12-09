@@ -1,6 +1,7 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Geometry;
 using TGC.Core.Input;
@@ -119,7 +120,7 @@ namespace TGC.Examples.ShadersExamples
             this.effect.SetValue("time", time);
 
             // Le enviamos al shader la matriz ViewProj
-            this.effect.SetValue("matViewProj", D3DDevice.Instance.Device.Transform.View * D3DDevice.Instance.Device.Transform.Projection);
+            this.effect.SetMatrix("matViewProj", ((SharpDX.Matrix)D3DDevice.Instance.Device.GetTransform(TransformState.View)) * D3DDevice.Instance.Device.GetTransform(TransformState.Projection));
 
             // Le enviamos al shader la posicion de la camara
             this.effect.SetValue("eyePosition", new[] { this.Camera.Position.X, this.Camera.Position.Y, this.Camera.Position.Z });
@@ -166,14 +167,14 @@ namespace TGC.Examples.ShadersExamples
 
             if (this.wireframe.Value)
             {
-                D3DDevice.Instance.Device.RenderState.FillMode = FillMode.WireFrame;
-                D3DDevice.Instance.Device.RenderState.Lighting = false;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.FillMode, FillMode.Wireframe);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.Lighting, false);
             }
             this.mesh.Render();
             if (this.wireframe.Value)
             {
-                D3DDevice.Instance.Device.RenderState.FillMode = FillMode.Solid;
-                D3DDevice.Instance.Device.RenderState.Lighting = true;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.FillMode, FillMode.Solid);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.Lighting, true);
             }
 
             this.effectVectorArrow.Render();

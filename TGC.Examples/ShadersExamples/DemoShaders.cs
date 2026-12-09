@@ -1,9 +1,11 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
+using SharpDX.Mathematics.Interop;
 using SharpDX.DirectInput;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;
@@ -13,7 +15,7 @@ using TGC.Core.Terrain;
 using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
-using Effect = Microsoft.DirectX.Direct3D.Effect;
+using Effect = SharpDX.Direct3D9.Effect;
 
 namespace TGC.Examples.ShadersExamples
 {
@@ -72,7 +74,7 @@ namespace TGC.Examples.ShadersExamples
 
         private int tipo_vista, ant_vista;
         private float vel_tanque;
-        private Viewport View1, View2, ViewF;
+        private RawViewport View1, View2, ViewF;
 
         public DemoShaders(string mediaDir, string shadersDir, TgcUserVars userVars, Panel modifiersPanel)
             : base(mediaDir, shadersDir, userVars, modifiersPanel)
@@ -155,8 +157,8 @@ namespace TGC.Examples.ShadersExamples
                 {
                     var instance = palmera.createMeshInstance(palmera.Name + i);
                     instance.Scale = new TGCVector3(0.5f, 1.5f, 0.5f);
-                    var x = r[i] * (float)Math.Cos(Geometry.DegreeToRadian(100 + 10.0f * j));
-                    var z = r[i] * (float)Math.Sin(Geometry.DegreeToRadian(100 + 10.0f * j));
+                    var x = r[i] * (float)Math.Cos(FastMath.ToRad(100 + 10.0f * j));
+                    var z = r[i] * (float)Math.Sin(FastMath.ToRad(100 + 10.0f * j));
                     instance.Position = new TGCVector3(x, terrain.CalcularAltura(x, z)
                         /*+ alto_palmera / 2 * instance.Scale.Y*/, z);
                     bosque.Add(instance);
@@ -172,8 +174,8 @@ namespace TGC.Examples.ShadersExamples
                 {
                     var instance = palmera.createMeshInstance(palmera.Name + i);
                     instance.Scale = new TGCVector3(0.5f, 1f + j / 5f * 0.33f, 0.5f);
-                    var x = r2[i] * (float)Math.Cos(Geometry.DegreeToRadian(25.0f * j));
-                    var z = r2[i] * (float)Math.Sin(Geometry.DegreeToRadian(25.0f * j));
+                    var x = r2[i] * (float)Math.Cos(FastMath.ToRad(25.0f * j));
+                    var z = r2[i] * (float)Math.Sin(FastMath.ToRad(25.0f * j));
                     instance.Position = new TGCVector3(x, terrain.CalcularAltura(x, z)
                         /*+ alto_palmera / 2 * instance.Scale.Y*/, z);
                     bosque.Add(instance);
@@ -214,8 +216,8 @@ namespace TGC.Examples.ShadersExamples
             // multisample, etc etc.
             g_pDSShadow = D3DDevice.Instance.Device.CreateDepthStencilSurface(SHADOWMAP_SIZE,
                 SHADOWMAP_SIZE,
-                DepthFormat.D24S8,
-                MultiSampleType.None,
+                Format.D24S8,
+                MultisampleType.None,
                 0,
                 true);
             // por ultimo necesito una matriz de proyeccion para el shadowmap, ya
@@ -224,8 +226,8 @@ namespace TGC.Examples.ShadersExamples
             // de hecho, un valor mayor a 90 todavia es mejor, porque hasta con 90 grados es muy dificil
             // lograr que los objetos del borde generen sombras
             var aspectRatio = D3DDevice.Instance.AspectRatio;
-            g_mShadowProj = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(130.0f), aspectRatio, near_plane, far_plane);
-            D3DDevice.Instance.Device.Transform.Projection = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(45.0f), aspectRatio, near_plane, far_plane).ToMatrix();
+            g_mShadowProj = TGCMatrix.PerspectiveFovLH(FastMath.ToRad(130.0f), aspectRatio, near_plane, far_plane);
+            D3DDevice.Instance.Device.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(FastMath.ToRad(45.0f), aspectRatio, near_plane, far_plane).ToMatrix());
 
             alfa_sol = 1.7f;
             //alfa_sol = 0;
@@ -252,20 +254,20 @@ namespace TGC.Examples.ShadersExamples
             arrow.BodyColor = Color.Blue;
 
             ant_vista = tipo_vista = 0;
-            View1 = new Viewport();
+            View1 = new RawViewport();
             View1.X = 0;
             View1.Y = 0;
             View1.Width = D3DDevice.Instance.Width;
             View1.Height = D3DDevice.Instance.Height / 2;
-            View1.MinZ = 0;
-            View1.MaxZ = 1;
-            View2 = new Viewport();
+            View1.MinDepth = 0;
+            View1.MaxDepth = 1;
+            View2 = new RawViewport();
             View2.X = 0;
             View2.Y = View1.Height;
             View2.Width = D3DDevice.Instance.Width;
             View2.Height = D3DDevice.Instance.Height / 2;
-            View2.MinZ = 0;
-            View2.MaxZ = 1;
+            View2.MinDepth = 0;
+            View2.MaxDepth = 1;
 
             ViewF = D3DDevice.Instance.Device.Viewport;
         }
@@ -324,7 +326,7 @@ namespace TGC.Examples.ShadersExamples
             }
 
             // animar tanque
-            an_tanque -= ElapsedTime * Geometry.DegreeToRadian(vel_tanque);
+            an_tanque -= ElapsedTime * FastMath.ToRad(vel_tanque);
             var alfa = an_tanque;
             var x0 = 2000f * (float)Math.Cos(alfa);
             var z0 = 2000f * (float)Math.Sin(alfa);
@@ -348,14 +350,14 @@ namespace TGC.Examples.ShadersExamples
             mesh.Transform = CalcularMatriz(mesh.Position, mesh.Scale, Vel);
 
             // animo la canoa en circulos:
-            alfa = -time * Geometry.DegreeToRadian(10.0f);
+            alfa = -time * FastMath.ToRad(10.0f);
             x0 = 400f * (float)Math.Cos(alfa);
             z0 = 400f * (float)Math.Sin(alfa);
             canoa.Position = new TGCVector3(x0, 150, z0);
             dir_canoa = new TGCVector3(-(float)Math.Sin(alfa), 0, (float)Math.Cos(alfa));
             canoa.Transform = CalcularMatriz(canoa.Position, canoa.Scale, dir_canoa);
 
-            alfa_sol += ElapsedTime * Geometry.DegreeToRadian(1.0f);
+            alfa_sol += ElapsedTime * FastMath.ToRad(1.0f);
             if (alfa_sol > 2.5)
                 alfa_sol = 1.5f;
             // animo la posicion del sol
@@ -367,7 +369,7 @@ namespace TGC.Examples.ShadersExamples
 
             if (timer_preview > 0)
             {
-                var an = -time * Geometry.DegreeToRadian(10.0f);
+                var an = -time * FastMath.ToRad(10.0f);
                 LookFrom.X = 1500f * (float)Math.Sin(an);
                 LookFrom.Z = 1500f * (float)Math.Cos(an);
             }
@@ -392,7 +394,7 @@ namespace TGC.Examples.ShadersExamples
                 // solo la primera vez crea el env map del agua
                 CrearEnvMapAgua();
                 // ya que esta creado, se lo asigno al effecto:
-                effect.SetValue("g_txCubeMapAgua", g_pCubeMapAgua);
+                effect.SetTexture("g_txCubeMapAgua", g_pCubeMapAgua);
             }
 
             // Creo el env map del tanque:
@@ -401,7 +403,7 @@ namespace TGC.Examples.ShadersExamples
             var pOldRT = D3DDevice.Instance.Device.GetRenderTarget(0);
             // ojo: es fundamental que el fov sea de 90 grados.
             // asi que re-genero la matriz de proyeccion
-            D3DDevice.Instance.Device.Transform.Projection = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(90.0f), 1f, near_plane, far_plane).ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(FastMath.ToRad(90.0f), 1f, near_plane, far_plane).ToMatrix());
 
             // Genero las caras del enviroment map
             for (var nFace = CubeMapFace.PositiveX; nFace <= CubeMapFace.NegativeZ; ++nFace)
@@ -458,7 +460,7 @@ namespace TGC.Examples.ShadersExamples
 
                 //Obtener ViewMatrix haciendo un LookAt desde la posicion final anterior al centro de la camara
                 var Pos = mesh.Position;
-                D3DDevice.Instance.Device.Transform.View = TGCMatrix.LookAtLH(Pos, Pos + Dir, VUP).ToMatrix();
+                D3DDevice.Instance.Device.SetTransform(TransformState.View, TGCMatrix.LookAtLH(Pos, Pos + Dir, VUP).ToMatrix());
 
                 D3DDevice.Instance.Device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, color, 1.0f, 0);
                 D3DDevice.Instance.Device.BeginScene();
@@ -468,27 +470,27 @@ namespace TGC.Examples.ShadersExamples
 
                 D3DDevice.Instance.Device.EndScene();
                 //string fname = string.Format("face{0:D}.bmp", nFace);
-                //SurfaceLoader.Save(fname, ImageFileFormat.Bmp, pFace);
+                //Surface.ToFile(pFace, fname, ImageFileFormat.Bmp);
             }
             // restuaro el render target
             D3DDevice.Instance.Device.SetRenderTarget(0, pOldRT);
-            //TextureLoader.Save("test.bmp", ImageFileFormat.Bmp, g_pCubeMap);
+            //BaseTexture.ToFile(g_pCubeMap, "test.bmp", ImageFileFormat.Bmp);
 
             //Genero el shadow map
             RenderShadowMap();
 
             // Restauro el estado de las transformaciones
             if (timer_preview > 0)
-                D3DDevice.Instance.Device.Transform.View = TGCMatrix.LookAtLH(LookFrom, LookAt, TGCVector3.Up).ToMatrix();
+                D3DDevice.Instance.Device.SetTransform(TransformState.View, TGCMatrix.LookAtLH(LookFrom, LookAt, TGCVector3.Up).ToMatrix());
             else
-                D3DDevice.Instance.Device.Transform.View = Camera.GetViewMatrix().ToMatrix();
+                D3DDevice.Instance.Device.SetTransform(TransformState.View, Camera.GetViewMatrix().ToMatrix());
             // FIXME! esto no se bien para que lo hace aca.
 
-            D3DDevice.Instance.Device.Transform.Projection = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(45.0f), aspectRatio, near_plane, far_plane).ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(FastMath.ToRad(45.0f), aspectRatio, near_plane, far_plane).ToMatrix());
 
             // Cargo las var. del shader:
-            effect.SetValue("g_txCubeMap", g_pCubeMap);
-            effect.SetValue("fvLightPosition", new TGCVector4(0, 400, 0, 0));
+            effect.SetTexture("g_txCubeMap", g_pCubeMap);
+            effect.SetVector("fvLightPosition", new TGCVector4(0, 400, 0, 0));
             effect.SetValue("fvEyePosition", TGCVector3.TGCVector3ToFloat3Array(timer_preview > 0 ? LookFrom : Camera.Position));
             effect.SetValue("time", time);
 
@@ -511,8 +513,8 @@ namespace TGC.Examples.ShadersExamples
                 renderScene(ElapsedTime, false);
 
                 // Ahora dibujo el agua
-                D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = true;
-                effect.SetValue("aux_Tex", terrain.terrainTexture);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, true);
+                effect.SetTexture("aux_Tex", terrain.terrainTexture);
                 // posicion de la canoa (divido por la escala)
                 effect.SetValue("canoa_x", x0 / 10.0f);
                 effect.SetValue("canoa_y", z0 / 10.0f);
@@ -546,16 +548,16 @@ namespace TGC.Examples.ShadersExamples
                 // tanque
                 mesh.Render();
                 // agua
-                var ant_src = D3DDevice.Instance.Device.RenderState.SourceBlend;
-                var ant_dest = D3DDevice.Instance.Device.RenderState.DestinationBlend;
-                var ant_alpha = D3DDevice.Instance.Device.RenderState.AlphaBlendEnable;
-                D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = true;
-                D3DDevice.Instance.Device.RenderState.SourceBlend = Blend.SourceColor;
-                D3DDevice.Instance.Device.RenderState.DestinationBlend = Blend.InvSourceColor;
+                var ant_src = ((Blend)D3DDevice.Instance.Device.GetRenderState(RenderState.SourceBlend));
+                var ant_dest = ((Blend)D3DDevice.Instance.Device.GetRenderState(RenderState.DestinationBlend));
+                var ant_alpha = (D3DDevice.Instance.Device.GetRenderState(RenderState.AlphaBlendEnable) != 0);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, true);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.SourceBlend, Blend.SourceColor);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.DestinationBlend, Blend.InverseSourceColor);
                 piso.Render();
-                D3DDevice.Instance.Device.RenderState.SourceBlend = ant_src;
-                D3DDevice.Instance.Device.RenderState.DestinationBlend = ant_dest;
-                D3DDevice.Instance.Device.RenderState.AlphaBlendEnable = ant_alpha;
+                D3DDevice.Instance.Device.SetRenderState(RenderState.SourceBlend, ant_src);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.DestinationBlend, ant_dest);
+                D3DDevice.Instance.Device.SetRenderState(RenderState.AlphaBlendEnable, ant_alpha);
             }
 
             g_pCubeMap.Dispose();
@@ -607,7 +609,7 @@ namespace TGC.Examples.ShadersExamples
             var pOldRT = D3DDevice.Instance.Device.GetRenderTarget(0);
             // ojo: es fundamental que el fov sea de 90 grados.
             // asi que re-genero la matriz de proyeccion
-            D3DDevice.Instance.Device.Transform.Projection = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(90.0f), 1f, near_plane, far_plane).ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.Projection, TGCMatrix.PerspectiveFovLH(FastMath.ToRad(90.0f), 1f, near_plane, far_plane).ToMatrix());
             // Genero las caras del enviroment map
             for (var nFace = CubeMapFace.PositiveX; nFace <= CubeMapFace.NegativeZ; ++nFace)
             {
@@ -665,7 +667,7 @@ namespace TGC.Examples.ShadersExamples
                 if (nFace == CubeMapFace.NegativeY)
                     Pos.Y += 2000;
 
-                D3DDevice.Instance.Device.Transform.View = TGCMatrix.LookAtLH(Pos, Pos + Dir, VUP).ToMatrix();
+                D3DDevice.Instance.Device.SetTransform(TransformState.View, TGCMatrix.LookAtLH(Pos, Pos + Dir, VUP).ToMatrix());
                 D3DDevice.Instance.Device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, color, 1.0f, 0);
                 D3DDevice.Instance.Device.BeginScene();
                 //Renderizar: solo algunas cosas:
@@ -686,7 +688,7 @@ namespace TGC.Examples.ShadersExamples
                     }
                 }
                 var fname = string.Format("face{0:D}.bmp", nFace);
-                //SurfaceLoader.Save(fname, ImageFileFormat.Bmp, pFace);
+                //Surface.ToFile(pFace, fname, ImageFileFormat.Bmp);
 
                 D3DDevice.Instance.Device.EndScene();
             }
@@ -698,13 +700,13 @@ namespace TGC.Examples.ShadersExamples
         {
             //Doy posicion a la luz
             // Calculo la matriz de view de la luz
-            effect.SetValue("g_vLightPos", new TGCVector4(g_LightPos.X, g_LightPos.Y, g_LightPos.Z, 1));
-            effect.SetValue("g_vLightDir", new TGCVector4(g_LightDir.X, g_LightDir.Y, g_LightDir.Z, 1));
+            effect.SetVector("g_vLightPos", new TGCVector4(g_LightPos.X, g_LightPos.Y, g_LightPos.Z, 1));
+            effect.SetVector("g_vLightDir", new TGCVector4(g_LightDir.X, g_LightDir.Y, g_LightDir.Z, 1));
             g_LightView = TGCMatrix.LookAtLH(g_LightPos, g_LightPos + g_LightDir, new TGCVector3(0, 0, 1));
 
             // inicializacion standard:
-            effect.SetValue("g_mProjLight", g_mShadowProj.ToMatrix());
-            effect.SetValue("g_mViewLightProj", (g_LightView * g_mShadowProj).ToMatrix());
+            effect.SetMatrix("g_mProjLight", g_mShadowProj.ToMatrix());
+            effect.SetMatrix("g_mViewLightProj", (g_LightView * g_mShadowProj).ToMatrix());
 
             // Primero genero el shadow map, para ello dibujo desde el pto de vista de luz
             // a una textura, con el VS y PS que generan un mapa de profundidades.
@@ -733,13 +735,13 @@ namespace TGC.Examples.ShadersExamples
             mesh.Render();
             // Termino
             D3DDevice.Instance.Device.EndScene();
-            //TextureLoader.Save("shadowmap.bmp", ImageFileFormat.Bmp, g_pShadowMap);
+            //BaseTexture.ToFile(g_pShadowMap, "shadowmap.bmp", ImageFileFormat.Bmp);
 
             // restuaro el render target y el stencil
             D3DDevice.Instance.Device.DepthStencilSurface = pOldDS;
             D3DDevice.Instance.Device.SetRenderTarget(0, pOldRT);
 
-            effect.SetValue("g_txShadow", g_pShadowMap);
+            effect.SetTexture("g_txShadow", g_pShadowMap);
         }
 
         // helper

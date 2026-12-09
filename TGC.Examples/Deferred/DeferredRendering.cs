@@ -1,9 +1,10 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using SharpDX.DirectInput;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -12,13 +13,12 @@ using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.Deferred
 {
     public class DeferredRendering : TGCExampleViewer
     {
-        private Microsoft.DirectX.Direct3D.Effect deferredEffect;
+        private SharpDX.Direct3D9.Effect deferredEffect;
 
         private TGCBooleanModifier toggle, visualizeRenderTargets;
 
@@ -48,7 +48,7 @@ namespace TGC.Examples.Deferred
                 this.color = color;
             }
 
-            public void SetLight(int index, Microsoft.DirectX.Direct3D.Effect effect)
+            public void SetLight(int index, SharpDX.Direct3D9.Effect effect)
             {
                 effect.SetValue("lights[" + index + "].Position", TGCVector3.TGCVector3ToFloat3Array(position));
                 effect.SetValue("lights[" + index + "].Color", TGCVector3.TGCVector3ToFloat3Array(color));
@@ -92,7 +92,7 @@ namespace TGC.Examples.Deferred
             deferredEffect.SetValue("time", time);
             deferredEffect.SetValue("eyePosition", TGCVector3.TGCVector3ToFloat3Array(Camera.Position));
 
-            D3DDevice.Instance.Device.RenderState.FillMode = Input.keyDown(Key.J) ? FillMode.WireFrame : FillMode.Solid;
+            D3DDevice.Instance.Device.SetRenderState(RenderState.FillMode, Input.keyDown(Key.J) ? FillMode.Wireframe : FillMode.Solid);
 
             time += ElapsedTime;
         }
@@ -162,13 +162,13 @@ namespace TGC.Examples.Deferred
                 deferredEffect.Technique = "IntegrateDeferred";
 
                 // Pasamos cada una de nuestras texturas al shader
-                deferredEffect.SetValue("positionTexture", position);
-                deferredEffect.SetValue("normalTexture", normals);
-                deferredEffect.SetValue("baseColorTexture", baseColor);
+                deferredEffect.SetTexture("positionTexture", position);
+                deferredEffect.SetTexture("normalTexture", normals);
+                deferredEffect.SetTexture("baseColorTexture", baseColor);
 
                 // Dibujamos nuestro full screen quad
                 device.VertexFormat = CustomVertex.PositionTextured.Format;
-                device.SetStreamSource(0, fullScreenQuad, 0);
+                device.SetStreamSource(0, fullScreenQuad, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
 
                 deferredEffect.Begin(FX.None);
                 deferredEffect.BeginPass(0);
@@ -181,7 +181,7 @@ namespace TGC.Examples.Deferred
                     deferredEffect.Technique = "RenderTargets";
 
                     deferredEffect.SetValue("target", 0);
-                    deferredEffect.SetValue("matQuad", (quadSizes * TGCMatrix.Translation(-0.5f, -0.5f, 0f)).ToMatrix());
+                    deferredEffect.SetMatrix("matQuad", (quadSizes * TGCMatrix.Translation(-0.5f, -0.5f, 0f)).ToMatrix());
 
                     deferredEffect.Begin(FX.None);
                     deferredEffect.BeginPass(0);
@@ -190,7 +190,7 @@ namespace TGC.Examples.Deferred
                     deferredEffect.End();
 
                     deferredEffect.SetValue("target", 1);
-                    deferredEffect.SetValue("matQuad", (quadSizes * TGCMatrix.Translation(0f, -0.5f, 0f)).ToMatrix());
+                    deferredEffect.SetMatrix("matQuad", (quadSizes * TGCMatrix.Translation(0f, -0.5f, 0f)).ToMatrix());
 
                     deferredEffect.Begin(FX.None);
                     deferredEffect.BeginPass(0);
@@ -199,7 +199,7 @@ namespace TGC.Examples.Deferred
                     deferredEffect.End();
 
                     deferredEffect.SetValue("target", 2);
-                    deferredEffect.SetValue("matQuad", (quadSizes * TGCMatrix.Translation(0.5f, -0.5f, 0f)).ToMatrix());
+                    deferredEffect.SetMatrix("matQuad", (quadSizes * TGCMatrix.Translation(0.5f, -0.5f, 0f)).ToMatrix());
 
                     deferredEffect.Begin(FX.None);
                     deferredEffect.BeginPass(0);
@@ -245,11 +245,11 @@ namespace TGC.Examples.Deferred
         {
             var device = D3DDevice.Instance.Device;
 
-            position = new Texture(device, device.PresentationParameters.BackBufferWidth, device.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.A16B16G16R16F, Pool.Default);
-            baseColor = new Texture(device, device.PresentationParameters.BackBufferWidth, device.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.A16B16G16R16F, Pool.Default);
-            normals = new Texture(device, device.PresentationParameters.BackBufferWidth, device.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.A16B16G16R16F, Pool.Default);
+            position = new Texture(device, D3DDevice.Instance.PresentationParameters.BackBufferWidth, D3DDevice.Instance.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.A16B16G16R16F, Pool.Default);
+            baseColor = new Texture(device, D3DDevice.Instance.PresentationParameters.BackBufferWidth, D3DDevice.Instance.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.A16B16G16R16F, Pool.Default);
+            normals = new Texture(device, D3DDevice.Instance.PresentationParameters.BackBufferWidth, D3DDevice.Instance.PresentationParameters.BackBufferHeight, 1, Usage.RenderTarget, Format.A16B16G16R16F, Pool.Default);
 
-            depth = device.CreateDepthStencilSurface(device.PresentationParameters.BackBufferWidth, device.PresentationParameters.BackBufferHeight, DepthFormat.D24S8, MultiSampleType.None, 0, true);
+            depth = device.CreateDepthStencilSurface(D3DDevice.Instance.PresentationParameters.BackBufferWidth, D3DDevice.Instance.PresentationParameters.BackBufferHeight, Format.D24S8, MultisampleType.None, 0, true);
         }
 
         private void InitializeEffect()
@@ -276,9 +276,7 @@ namespace TGC.Examples.Deferred
                 new CustomVertex.PositionTextured(1, -1, 1, 1, 1)
             };
             // Vertex buffer de los triangulos
-            fullScreenQuad = new VertexBuffer(typeof(CustomVertex.PositionTextured),
-                4, device, Usage.Dynamic | Usage.WriteOnly,
-                CustomVertex.PositionTextured.Format, Pool.Default);
+            fullScreenQuad = new VertexBuffer(device, 4 * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
             fullScreenQuad.SetData(vertices, 0, LockFlags.None);
         }
 

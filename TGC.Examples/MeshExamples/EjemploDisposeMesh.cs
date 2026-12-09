@@ -1,8 +1,9 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;
@@ -94,7 +95,7 @@ namespace TGC.Examples.MeshExamples
             //Renderisamos todo hasta que pase cierto tiempo y ahi liberamos todos los recursos.
             if (time >= 0f && time < 30f)
             {
-                var d3dMesh = new Mesh(boxMesh.NumberTriangles, boxMesh.NumberVertices, MeshFlags.Managed,
+                var d3dMesh = new D3DMesh(boxMesh.NumberTriangles, boxMesh.NumberVertices, MeshFlags.Managed,
                     TgcSceneLoader.VertexColorVertexElements, D3DDevice.Instance.Device);
 
                 var origVert = (TgcSceneLoader.VertexColorVertex[])boxMesh.D3dMesh.LockVertexBuffer(

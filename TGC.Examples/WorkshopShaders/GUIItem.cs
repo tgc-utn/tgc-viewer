@@ -1,8 +1,10 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
+using TGC.Core.Direct3D;
 
 namespace TGC.Examples.WorkshopShaders
 {
@@ -29,7 +31,7 @@ namespace TGC.Examples.WorkshopShaders
         public bool item3d;
         public bool disabled;
         public itemState state;
-        public Microsoft.DirectX.Direct3D.Font font;
+        public SharpDX.Direct3D9.Font font;
         public bool siempre_visible;
         public bool marcado;                // indica que el item esta "chequeado"
         public bool image_centrada;         // indica que la imagen se dibuja centrada
@@ -127,7 +129,7 @@ namespace TGC.Examples.WorkshopShaders
             if (rc.Width == 0 || rc.Height == 0)
             {
                 // Ajusta el rectangulo para que adapte al texto a dibujar
-                Rectangle tw = gui.font.MeasureString(gui.sprite, text, DrawTextFormat.NoClip | DrawTextFormat.Top, color);
+                Rectangle tw = gui.font.MeasureString(gui.sprite, text, FontDrawFlags.NoClip | FontDrawFlags.Top, color);
                 rc.Width = tw.Width + 20;
                 rc.Height = tw.Height + 10;
                 rc.X -= 10;
@@ -200,7 +202,7 @@ namespace TGC.Examples.WorkshopShaders
             }
 
             // dibujo el texto pp dicho
-            gui.font.DrawText(gui.sprite, text, rc, DrawTextFormat.NoClip | DrawTextFormat.VerticalCenter, disabled ? Color.FromArgb(gui.alpha, DXGui.c_item_disabled) : sel ? Color.FromArgb(gui.alpha, 0, 32, 128) : c_font);
+            gui.font.DrawText(gui.sprite, text, rc, FontDrawFlags.NoClip | FontDrawFlags.VerticalCenter, disabled ? Color.FromArgb(gui.alpha, DXGui.c_item_disabled) : sel ? Color.FromArgb(gui.alpha, 0, 32, 128) : c_font);
         }
     }
 
@@ -244,7 +246,7 @@ namespace TGC.Examples.WorkshopShaders
             // Texto del boton
             Rectangle rc2 = new Rectangle(rc.Left, rc.Top + 10, rc.Width, rc.Height - 20);
             Color color = sel ? DXGui.c_buttom_sel_text : DXGui.c_buttom_text;
-            gui.font.DrawText(gui.sprite, text, rc, DrawTextFormat.VerticalCenter | DrawTextFormat.Center, color);
+            gui.font.DrawText(gui.sprite, text, rc, FontDrawFlags.VerticalCenter | FontDrawFlags.Center, color);
         }
     }
 
@@ -309,7 +311,7 @@ namespace TGC.Examples.WorkshopShaders
 
             // Texto del edit
             Color color = foco ? Color.FromArgb(0, 0, 0) : Color.FromArgb(130, 255, 130);
-            gui.font.DrawText(gui.sprite, text, rc, DrawTextFormat.Top | DrawTextFormat.Left, color);
+            gui.font.DrawText(gui.sprite, text, rc, FontDrawFlags.Top | FontDrawFlags.Left, color);
 
             if (foco)
             {
@@ -317,7 +319,7 @@ namespace TGC.Examples.WorkshopShaders
                 string p = text;
                 if (p.Length == 0)
                     p += "I";
-                Rectangle tw = gui.font.MeasureString(gui.sprite, p, DrawTextFormat.Top | DrawTextFormat.NoClip, color);
+                Rectangle tw = gui.font.MeasureString(gui.sprite, p, FontDrawFlags.Top | FontDrawFlags.NoClip, color);
                 Rectangle rc2 = new Rectangle(rc.Right + tw.Width, rc.Top, 12, rc.Height);
                 // dibujo el cursor titilando
                 int cursor = (int)(gui.time * 5);
@@ -407,7 +409,7 @@ namespace TGC.Examples.WorkshopShaders
             rc2.Y += 30;
             rc2.X += 30;
             Color color = sel ? c_selected : c_font;
-            gui.font.DrawText(gui.sprite, text, rc2, DrawTextFormat.NoClip | DrawTextFormat.Top, Color.FromArgb(gui.alpha, color));
+            gui.font.DrawText(gui.sprite, text, rc2, FontDrawFlags.NoClip | FontDrawFlags.Top, Color.FromArgb(gui.alpha, color));
         }
     }
 
@@ -507,7 +509,7 @@ namespace TGC.Examples.WorkshopShaders
             rc2.Y += 25;
             rc2.X += 30;
             Color color = sel ? c_selected : c_font;
-            gui.font.DrawText(gui.sprite, text, rc2, DrawTextFormat.NoClip | DrawTextFormat.Top, color);
+            gui.font.DrawText(gui.sprite, text, rc2, FontDrawFlags.NoClip | FontDrawFlags.Top, color);
         }
     }
 
@@ -558,7 +560,7 @@ namespace TGC.Examples.WorkshopShaders
             gui.DrawRect(rc.Left, rc.Top, rc.Left + (int)(rc.Width * k), rc.Bottom, 1, Color.FromArgb(0, 0, 0));
 
             Rectangle rc2 = new Rectangle(rc.Left, rc.Top - 50, rc.Width, 50);
-            gui.font.DrawText(gui.sprite, text, rc2, DrawTextFormat.NoClip | DrawTextFormat.Top, Color.FromArgb(0, 0, 0));
+            gui.font.DrawText(gui.sprite, text, rc2, FontDrawFlags.NoClip | FontDrawFlags.Top, Color.FromArgb(0, 0, 0));
         }
     }
 
@@ -613,8 +615,8 @@ namespace TGC.Examples.WorkshopShaders
                 // y esta centrada en el origen.
                 // Pero esta escala es local, del texto, que se aplica centra en centro del texto, luego de haberlo
                 // escalado por la escala global.
-                gui.sprite.Transform = gui.sprite.Transform * TGCMatrix.Transformation2D(new TGCVector2((center.X + ox) * ex, (center.Y + oy) * ey), 0, new TGCVector2(k, k),
-                        TGCVector2.Zero, 0, TGCVector2.Zero);
+                gui.sprite.Transform = (TGCMatrix.FromMatrix(gui.sprite.Transform) * TGCMatrix.Transformation2D(new TGCVector2((center.X + ox) * ex, (center.Y + oy) * ey), 0, new TGCVector2(k, k),
+                        TGCVector2.Zero, 0, TGCVector2.Zero)).ToMatrix();
             }
         }
 
@@ -624,7 +626,7 @@ namespace TGC.Examples.WorkshopShaders
             string buffer = text;
             Color color = sel ? Color.FromArgb(gui.alpha, c_selected) : Color.FromArgb(gui.alpha, c_font);
             Rectangle pos_texto = new Rectangle((int)ox + rc.Left, (int)oy + rc.Bottom + 15, rc.Width, 32);
-            gui.font.DrawText(gui.sprite, buffer, pos_texto, DrawTextFormat.NoClip | DrawTextFormat.Top | DrawTextFormat.Center, sel ? Color.FromArgb(gui.alpha, 0, 32, 128) : Color.FromArgb(gui.alpha, c_font));
+            gui.font.DrawText(gui.sprite, buffer, pos_texto, FontDrawFlags.NoClip | FontDrawFlags.Top | FontDrawFlags.Center, sel ? Color.FromArgb(gui.alpha, 0, 32, 128) : Color.FromArgb(gui.alpha, c_font));
         }
 
         public virtual void RenderFrame()
@@ -664,7 +666,7 @@ namespace TGC.Examples.WorkshopShaders
                 // Determino la escala para que entre justo
                 TGCVector2 scale = new TGCVector2(k * ex * rc.Width / image_width, k * ey * rc.Height / image_height);
                 TGCVector2 offset = new TGCVector2(ox * ex, oy * ey);
-                gui.sprite.Transform = TGCMatrix.Transformation2D(new TGCVector2(center.X * ex, center.Y * ey), 0, scale, TGCVector2.Zero, 0, offset) * gui.RTQ;
+                gui.sprite.Transform = (TGCMatrix.Transformation2D(new TGCVector2(center.X * ex, center.Y * ey), 0, scale, TGCVector2.Zero, 0, offset) * gui.RTQ).ToMatrix();
                 gui.sprite.Draw(textura, c0, pos, Color.FromArgb(gui.alpha, 255, 255, 255).ToArgb());
             }
         }
@@ -681,7 +683,7 @@ namespace TGC.Examples.WorkshopShaders
                 RenderFrame();
             RenderGlyph();
             // Restauro la transformacion del sprite
-            gui.sprite.Transform = matAnt;
+            gui.sprite.Transform = (matAnt).ToMatrix();
         }
     }
 
@@ -706,12 +708,12 @@ namespace TGC.Examples.WorkshopShaders
             if (texto_derecha)
             {
                 Rectangle pos_texto = new Rectangle((int)ox + rc.Right, (int)oy + rc.Top + rc.Height / 2, rc.Width, 32);
-                gui.font.DrawText(gui.sprite, buffer, pos_texto, DrawTextFormat.NoClip | DrawTextFormat.VerticalCenter | DrawTextFormat.Left, sel ? Color.FromArgb(gui.alpha, 0, 32, 128) : Color.FromArgb(gui.alpha, c_font));
+                gui.font.DrawText(gui.sprite, buffer, pos_texto, FontDrawFlags.NoClip | FontDrawFlags.VerticalCenter | FontDrawFlags.Left, sel ? Color.FromArgb(gui.alpha, 0, 32, 128) : Color.FromArgb(gui.alpha, c_font));
             }
             else
             {
                 Rectangle pos_texto = new Rectangle((int)ox + rc.Left, (int)oy + rc.Bottom + 15, rc.Width, 32);
-                gui.font.DrawText(gui.sprite, buffer, pos_texto, DrawTextFormat.NoClip | DrawTextFormat.Top | DrawTextFormat.Center, sel ? Color.FromArgb(gui.alpha, 0, 32, 128) : Color.FromArgb(gui.alpha, c_font));
+                gui.font.DrawText(gui.sprite, buffer, pos_texto, FontDrawFlags.NoClip | FontDrawFlags.Top | FontDrawFlags.Center, sel ? Color.FromArgb(gui.alpha, 0, 32, 128) : Color.FromArgb(gui.alpha, c_font));
             }
         }
 

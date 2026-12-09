@@ -1,14 +1,16 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.Shaders;
 using TGC.Core.SkeletalAnimation;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
+using SharpDX.Mathematics.Interop;
 
 namespace TGC.Examples.WorkshopShaders
 {
@@ -96,7 +98,7 @@ namespace TGC.Examples.WorkshopShaders
 
             //Cargar Shader personalizado
             string compilationErrors;
-            effect = Effect.FromFile(d3dDevice, TGCShaders.Instance.CommonShadersPath + "TgcSkeletalMeshShader.fx", null, null, ShaderFlags.PreferFlowControl, null, out compilationErrors);
+            effect = D3DExtensions.EffectFromFile(d3dDevice, TGCShaders.Instance.CommonShadersPath + "TgcSkeletalMeshShader.fx", ShaderFlags.PreferFlowControl, out compilationErrors);
             if (effect == null)
             {
                 throw new Exception("Error al cargar shader. Errores: " + compilationErrors);
@@ -168,14 +170,14 @@ namespace TGC.Examples.WorkshopShaders
             if (profiling)
             {
                 Device device = D3DDevice.Instance.Device;
-                Viewport ant_view = device.Viewport;
-                Viewport view = new Viewport();
+                RawViewport ant_view = device.Viewport;
+                RawViewport view = new RawViewport();
                 view.X = (int)(400 * gui.ex);
                 view.Y = (int)(100 * gui.ey);
                 view.Width = (int)(400 * gui.ex);
                 view.Height = (int)(300 * gui.ey);
-                view.MinZ = 0;
-                view.MaxZ = 1;
+                view.MinDepth = 0;
+                view.MaxDepth = 1;
 
                 device.Viewport = view;
 
@@ -239,7 +241,7 @@ namespace TGC.Examples.WorkshopShaders
                                 // Cambio el color
                                 int color = msg.id;
 
-                                effect.SetValue("color_global", new TGCVector4(lst_colores[color].R / 255.0f, lst_colores[color].G / 255.0f, lst_colores[color].B / 255.0f, 1));
+                                effect.SetVector("color_global", new TGCVector4(lst_colores[color].R / 255.0f, lst_colores[color].G / 255.0f, lst_colores[color].B / 255.0f, 1));
                             }
                             break;
                     }
@@ -315,7 +317,7 @@ namespace TGC.Examples.WorkshopShaders
                 progress_bar.SetPos(i);
                 progress_bar.text = "Descargando archivo: " + MediaDir + "Texturas\\f1\\f1piso2.png";
 
-                Texture textura_piso = Texture.FromBitmap(d3dDevice, (Bitmap)Bitmap.FromFile(MediaDir + "Texturas\\f1\\f1piso2.png"), Usage.None, Pool.Managed);
+                Texture textura_piso = D3DExtensions.TextureFromBitmap(d3dDevice, (Bitmap)Bitmap.FromFile(MediaDir + "Texturas\\f1\\f1piso2.png"), Usage.None, Pool.Managed);
                 textura_piso.Dispose();
                 MessageLoop();
             }

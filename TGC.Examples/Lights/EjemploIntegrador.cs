@@ -1,9 +1,10 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
 using TGC.Core.BoundingVolumes;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -64,7 +65,7 @@ namespace TGC.Examples.Lights
         public override void Init()
         {
             //Cargar textura de CubeMap para Environment Map, fijo para todos los meshes
-            cubeMap = TextureLoader.FromCubeFile(D3DDevice.Instance.Device, MediaDir + "CubeMap.dds");
+            cubeMap = CubeTexture.FromFile(D3DDevice.Instance.Device, MediaDir + "CubeMap.dds");
 
             //Cargar Shader personalizado de EnvironmentMap
             effect = TGCShaders.Instance.LoadEffect(ShadersDir + "EnvironmentMap.fx");
@@ -193,18 +194,18 @@ namespace TGC.Examples.Lights
                     mesh.Effect.SetValue("lightAttenuation", lightAttenuationModifier.Value);
 
                     //Cargar variables de shader de la luz
-                    mesh.Effect.SetValue("lightColor", ColorValue.FromColor(light.color));
+                    mesh.Effect.SetVector("lightColor", light.color.ToColor4());
                     mesh.Effect.SetValue("lightPosition", TGCVector3.TGCVector3ToFloat4Array(light.pos));
 
                     //Cargar variables de shader del Material
-                    mesh.Effect.SetValue("materialEmissiveColor", ColorValue.FromColor(mEmissiveModifier.Value));
-                    mesh.Effect.SetValue("materialAmbientColor", ColorValue.FromColor(mAmbientModifier.Value));
-                    mesh.Effect.SetValue("materialDiffuseColor", ColorValue.FromColor(mDiffuseModifier.Value));
-                    mesh.Effect.SetValue("materialSpecularColor", ColorValue.FromColor(mSpecularModifier.Value));
+                    mesh.Effect.SetVector("materialEmissiveColor", mEmissiveModifier.Value.ToColor4());
+                    mesh.Effect.SetVector("materialAmbientColor", mAmbientModifier.Value.ToColor4());
+                    mesh.Effect.SetVector("materialDiffuseColor", mDiffuseModifier.Value.ToColor4());
+                    mesh.Effect.SetVector("materialSpecularColor", mSpecularModifier.Value.ToColor4());
                     mesh.Effect.SetValue("materialSpecularExp", specularExModifier.Value);
 
                     //CubeMap
-                    mesh.Effect.SetValue("texCubeMap", cubeMap);
+                    mesh.Effect.SetTexture("texCubeMap", cubeMap);
                 }
 
                 mesh.UpdateMeshTransform();

@@ -1,7 +1,8 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Geometry;
 using TGC.Core.Mathematica;
 using TGC.Core.Shaders;
@@ -179,7 +180,7 @@ namespace TGC.Examples.Lights
             foreach (var mesh in meshes)
             {
                 //Cargar variables shader de la luz
-                mesh.Effect.SetValue("lightColor", ColorValue.FromColor(lightColorModifier.Value));
+                mesh.Effect.SetVector("lightColor", lightColorModifier.Value.ToColor4());
                 mesh.Effect.SetValue("lightPosition", TGCVector3.TGCVector3ToFloat4Array(lightMesh.Position));
                 mesh.Effect.SetValue("eyePosition", TGCVector3.TGCVector3ToFloat4Array(eyePosition));
                 mesh.Effect.SetValue("lightIntensity", lightIntensityModifier.Value);
@@ -187,10 +188,10 @@ namespace TGC.Examples.Lights
                 mesh.Effect.SetValue("bumpiness", bumpinessModifier.Value);
 
                 //Material
-                mesh.Effect.SetValue("materialEmissiveColor", ColorValue.FromColor(mEmissiveModifier.Value));
-                mesh.Effect.SetValue("materialAmbientColor", ColorValue.FromColor(mAmbientModifier.Value));
-                mesh.Effect.SetValue("materialDiffuseColor", ColorValue.FromColor(mDiffuseModifier.Value));
-                mesh.Effect.SetValue("materialSpecularColor", ColorValue.FromColor(mSpecularModifier.Value));
+                mesh.Effect.SetVector("materialEmissiveColor", mEmissiveModifier.Value.ToColor4());
+                mesh.Effect.SetVector("materialAmbientColor", mAmbientModifier.Value.ToColor4());
+                mesh.Effect.SetVector("materialDiffuseColor", mDiffuseModifier.Value.ToColor4());
+                mesh.Effect.SetVector("materialSpecularColor", mSpecularModifier.Value.ToColor4());
                 mesh.Effect.SetValue("materialSpecularExp", specularExModifier.Value);
 
                 //Renderizar modelo

@@ -1,6 +1,7 @@
 using TGC.Core.Direct3D;
 using TGC.Core.Input;
 using TGC.Core.Mathematica;
+using SharpDX.Direct3D9;
 
 namespace TGC.Core.Collision
 {
@@ -32,7 +33,7 @@ namespace TGC.Core.Collision
             var sy = Input.Ypos;
             var w = D3DDevice.Instance.Device.Viewport.Width;
             var h = D3DDevice.Instance.Device.Viewport.Height;
-            var matProj = D3DDevice.Instance.Device.Transform.Projection;
+            var matProj = D3DDevice.Instance.Device.GetTransform(TransformState.Projection);
 
             var v = new Mathematica.TGCVector3();
             v.X = (2.0f * sx / w - 1) / matProj.M11;
@@ -40,7 +41,7 @@ namespace TGC.Core.Collision
             v.Z = 1.0f;
 
             //Transform the screen space pick ray into 3D space
-            var m = TGCMatrix.Invert(TGCMatrix.FromMatrix(D3DDevice.Instance.Device.Transform.View));
+            var m = TGCMatrix.Invert(TGCMatrix.FromMatrix(D3DDevice.Instance.Device.GetTransform(TransformState.View)));
             var rayDir = new TGCVector3(
                 v.X * m.M11 + v.Y * m.M21 + v.Z * m.M31,
                 v.X * m.M12 + v.Y * m.M22 + v.Z * m.M32,

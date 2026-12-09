@@ -1,7 +1,7 @@
 ﻿using System;
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Core.Shaders
 {
@@ -26,9 +26,7 @@ namespace TGC.Core.Shaders
                 new CustomVertex.PositionTextured(1, -1, 1, 1, 1)
             };
             //vertex buffer de los triangulos
-            ScreenQuadVB = new VertexBuffer(typeof(CustomVertex.PositionTextured),
-                4, D3DDevice.Instance.Device, Usage.Dynamic | Usage.WriteOnly,
-                CustomVertex.PositionTextured.Format, Pool.Default);
+            ScreenQuadVB = new VertexBuffer(D3DDevice.Instance.Device, 4 * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
             ScreenQuadVB.SetData(screenQuadVertices, 0, LockFlags.None);
         }
 
@@ -53,7 +51,7 @@ namespace TGC.Core.Shaders
         public void Render(Effect effect)
         {
             D3DDevice.Instance.Device.VertexFormat = CustomVertex.PositionTextured.Format;
-            D3DDevice.Instance.Device.SetStreamSource(0, ScreenQuadVB, 0);
+            D3DDevice.Instance.Device.SetStreamSource(0, ScreenQuadVB, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
 
             effect.Begin(0);
             effect.BeginPass(0);

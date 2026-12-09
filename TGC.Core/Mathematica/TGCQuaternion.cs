@@ -1,4 +1,4 @@
-﻿using Microsoft.DirectX;
+﻿using SharpDX;
 using System;
 
 namespace TGC.Core.Mathematica
@@ -109,7 +109,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Resulting Quaternion in barycentric coordinates.</returns>
         public static TGCQuaternion BaryCentric(TGCQuaternion q1, TGCQuaternion q2, TGCQuaternion q3, float f, float g)
         {
-            return new TGCQuaternion(Quaternion.BaryCentric(q1.ToQuaternion(), q2.ToQuaternion(), q3.ToQuaternion(), f, g));
+            return new TGCQuaternion(Quaternion.Barycentric(q1.ToQuaternion(), q2.ToQuaternion(), q3.ToQuaternion(), f, g));
         }
 
         /// <summary>
@@ -151,7 +151,7 @@ namespace TGC.Core.Mathematica
         /// </summary>
         public void Exp()
         {
-            this.dxQuaternion.Exp();
+            this.dxQuaternion = Quaternion.Exponential(this.dxQuaternion);
         }
 
         /// <summary>
@@ -161,7 +161,7 @@ namespace TGC.Core.Mathematica
         /// <returns>The Quaternion that is the exponential of the q parameter.</returns>
         public static TGCQuaternion Exp(TGCQuaternion q)
         {
-            return new TGCQuaternion(Quaternion.Exp(q.ToQuaternion()));
+            return new TGCQuaternion(Quaternion.Exponential(q.ToQuaternion()));
         }
 
         /// <summary>
@@ -207,7 +207,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A float that represents the quaternion's length.</returns>
         public static float Length(TGCQuaternion v)
         {
-            return Quaternion.Length(v.ToQuaternion());
+            return v.ToQuaternion().Length();
         }
 
         /// <summary>
@@ -216,7 +216,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A float that represents the quaternion's squared length.</returns>
         public float LengthSq()
         {
-            return this.dxQuaternion.LengthSq();
+            return this.dxQuaternion.LengthSquared();
         }
 
         /// <summary>
@@ -226,7 +226,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A float that represents the quaternion's squared length.</returns>
         public static float LengthSq(TGCQuaternion v)
         {
-            return Quaternion.LengthSq(v.ToQuaternion());
+            return v.ToQuaternion().LengthSquared();
         }
 
         /// <summary>
@@ -234,7 +234,7 @@ namespace TGC.Core.Mathematica
         /// </summary>
         public void Ln()
         {
-            this.dxQuaternion.Ln();
+            this.dxQuaternion = Quaternion.Logarithm(this.dxQuaternion);
         }
 
         /// <summary>
@@ -244,7 +244,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A Quaternion that is the natural logarithm of the quaternion passed into the q parameter.</returns>
         public static TGCQuaternion Ln(TGCQuaternion q)
         {
-            return new TGCQuaternion(Quaternion.Ln(q.ToQuaternion()));
+            return new TGCQuaternion(Quaternion.Logarithm(q.ToQuaternion()));
         }
 
         /// <summary>
@@ -253,7 +253,8 @@ namespace TGC.Core.Mathematica
         /// <param name="q">Source Quaternion.</param>
         public void Multiply(TGCQuaternion q)
         {
-            this.dxQuaternion.Multiply(q.ToQuaternion());
+            //D3DX compone primero esta rotacion y despues q; SharpDX multiplica en el orden inverso.
+            this.dxQuaternion = Quaternion.Multiply(q.ToQuaternion(), this.dxQuaternion);
         }
 
         /// <summary>
@@ -264,7 +265,8 @@ namespace TGC.Core.Mathematica
         /// <returns>A Quaternion that is the product of two quaternions.</returns>
         public static TGCQuaternion Multiply(TGCQuaternion m1, TGCQuaternion m2)
         {
-            return new TGCQuaternion(Quaternion.Multiply(m1.ToQuaternion(), m2.ToQuaternion()));
+            //D3DX compone primero m1 y despues m2; SharpDX multiplica en el orden inverso.
+            return new TGCQuaternion(Quaternion.Multiply(m2.ToQuaternion(), m1.ToQuaternion()));
         }
 
         /// <summary>
@@ -313,7 +315,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Compares the current instance of a class to another instance to determine whether they are the same.</returns>
         public static bool operator ==(TGCQuaternion left, TGCQuaternion right)
         {
-            return left.ToQuaternion() == right.ToQuaternion();
+            return left.X == right.X && left.Y == right.Y && left.Z == right.Z && left.W == right.W;
         }
 
         /// <summary>
@@ -324,7 +326,7 @@ namespace TGC.Core.Mathematica
         /// <returns>Value that is true if the objects are different, or false if they are the same.</returns>
         public static bool operator !=(TGCQuaternion left, TGCQuaternion right)
         {
-            return left.ToQuaternion() != right.ToQuaternion();
+            return !(left == right);
         }
 
         /// <summary>
@@ -335,7 +337,7 @@ namespace TGC.Core.Mathematica
         /// <returns>A TGCQuaternion structure that is the product of the right and left parameters.</returns>
         public static TGCQuaternion operator *(TGCQuaternion left, TGCQuaternion right)
         {
-            return new TGCQuaternion(left.ToQuaternion() * right.ToQuaternion());
+            return Multiply(left, right);
         }
 
         /// <summary>
@@ -356,7 +358,7 @@ namespace TGC.Core.Mathematica
         /// <param name="angle">Angle of rotation, in radians. Angles are measured clockwise when looking along the rotation axis toward the origin.</param>
         public void RotateAxis(TGCVector3 v, float angle)
         {
-            this.dxQuaternion.RotateAxis(v, angle);
+            this.dxQuaternion = Quaternion.RotationAxis(v, angle);
         }
 
         /// <summary>
@@ -365,7 +367,7 @@ namespace TGC.Core.Mathematica
         /// <param name="m">Source Matrix that defines the rotation.</param>
         public void RotateMatrix(TGCMatrix m)
         {
-            this.dxQuaternion.RotateMatrix(m);
+            this.dxQuaternion = Quaternion.RotationMatrix(m);
         }
 
         /// <summary>
@@ -376,7 +378,7 @@ namespace TGC.Core.Mathematica
         /// <param name="roll">Roll around the z-axis, in radians.</param>
         public void RotateYawPitchRoll(float yaw, float pitch, float roll)
         {
-            this.dxQuaternion.RotateYawPitchRoll(yaw, pitch, roll);
+            this.dxQuaternion = Quaternion.RotationYawPitchRoll(yaw, pitch, roll);
         }
 
         /// <summary>
@@ -450,13 +452,10 @@ namespace TGC.Core.Mathematica
         /// <param name="q3">A TGCQuaternion instance that represents the q3 input control point.</param>
         public static void SquadSetup(ref TGCQuaternion outA, ref TGCQuaternion outB, ref TGCQuaternion outC, TGCQuaternion q0, TGCQuaternion q1, TGCQuaternion q2, TGCQuaternion q3)
         {
-            Quaternion tempA = outA;
-            Quaternion tempB = outB;
-            Quaternion tempC = outC;
-            Quaternion.SquadSetup(ref tempA, ref tempA, ref tempA, q0, q1, q2, q3);
-            outA = new TGCQuaternion(tempA);
-            outB = new TGCQuaternion(tempB);
-            outC = new TGCQuaternion(tempC);
+            var controlPoints = Quaternion.SquadSetup(q0, q1, q2, q3);
+            outA = new TGCQuaternion(controlPoints[0]);
+            outB = new TGCQuaternion(controlPoints[1]);
+            outC = new TGCQuaternion(controlPoints[2]);
         }
 
         /// <summary>
@@ -478,10 +477,9 @@ namespace TGC.Core.Mathematica
         /// <param name="angle">A float value that identifies the quaternion's angle of rotation, in radians.</param>
         public static void ToAxisAngle(TGCQuaternion q, ref TGCVector3 axis, ref float angle)
         {
-            //TODO no deberia depender de Vector3
-            Vector3 tempAxis = axis;
-            Quaternion.ToAxisAngle(q.ToQuaternion(), ref tempAxis, ref angle);
-            axis = new TGCVector3(tempAxis);
+            //Igual que D3DXQuaternionToAxisAngle: el eje es la parte vectorial, sin normalizar.
+            axis = new TGCVector3(q.X, q.Y, q.Z);
+            angle = 2f * FastMath.Acos(q.W);
         }
 
         /// <summary>

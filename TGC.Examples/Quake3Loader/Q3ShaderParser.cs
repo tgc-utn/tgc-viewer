@@ -1,10 +1,12 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Textures;
+using TGC.Core.Mathematica;
 
 namespace TGC.Examples.Quake3Loader
 {
@@ -103,7 +105,7 @@ namespace TGC.Examples.Quake3Loader
 
             string errores;
 
-            Fx = Effect.FromString(D3DDevice.Instance.Device, ShaderSrc, null, null, ShaderFlags.NotCloneable, null, out errores);
+            Fx = D3DExtensions.EffectFromString(D3DDevice.Instance.Device, ShaderSrc, ShaderFlags.None, out errores);
             //if (!errores.Equals(""))
             //errores = "";
 
@@ -189,7 +191,7 @@ namespace TGC.Examples.Quake3Loader
                 if (!texpath.Equals(""))
                 {
                     //solo hay un mapa de bits
-                    var tex = TextureLoader.FromFile(D3DDevice.Instance.Device, texpath);
+                    var tex = Texture.FromFile(D3DDevice.Instance.Device, texpath);
                     Textures.Add(new TGCTexture(Path.GetFileName(texpath), texpath, tex, false));
                     AnimFreq = 0;
                 }
@@ -207,7 +209,7 @@ namespace TGC.Examples.Quake3Loader
                     if (!texpath.Equals(""))
                     {
                         //solo hay un mapa de bits
-                        var t = TextureLoader.FromFile(D3DDevice.Instance.Device, texpath);
+                        var t = Texture.FromFile(D3DDevice.Instance.Device, texpath);
                         Textures.Add(new TGCTexture(Path.GetFileName(texpath), texpath, t, false));
                     }
                 }
@@ -785,7 +787,7 @@ namespace TGC.Examples.Quake3Loader
                         switch (tcMod.Type)
                         {
                             case "rotate":
-                                tcMod.Angle = Geometry.DegreeToRadian(ParserTools.ToFloat(tokenizer.GetNext()));
+                                tcMod.Angle = FastMath.ToRad(ParserTools.ToFloat(tokenizer.GetNext()));
                                 break;
 
                             case "scale":
@@ -1165,7 +1167,8 @@ namespace TGC.Examples.Quake3Loader
 
         private static string CreateTriangleFunction()
         {
-            return "float triangle(float val)\n" +
+            //triangle es palabra reservada en el compilador de HLSL de d3dx9_43.
+            return "float triangleWave(float val)\n" +
                    "{ \n" +
                    "\t return abs(2.0 * frac(val) - 1.0);\n" +
                    "}";
@@ -1207,7 +1210,7 @@ namespace TGC.Examples.Quake3Loader
                     break;
 
                 case "triangle":
-                    funcName = "triangle";
+                    funcName = "triangleWave";
                     break;
 
                 case "sawtooth":

@@ -1,4 +1,4 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 
@@ -67,8 +67,8 @@ namespace TGC.Core.Geometry
                 return new TGCVector3(NX, NY, NZ);
             }
 
-            public static VertexFormats Format =>
-                VertexFormats.PositionNormal | VertexFormats.Texture1 | VertexFormats.Diffuse;
+            public static VertexFormat Format =>
+                VertexFormat.Position | VertexFormat.Normal | VertexFormat.Texture1 | VertexFormat.Diffuse;
 
             public override string ToString()
             {

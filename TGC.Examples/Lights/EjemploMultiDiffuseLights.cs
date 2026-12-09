@@ -1,6 +1,7 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Geometry;
 using TGC.Core.Interpolation;
 using TGC.Core.Mathematica;
@@ -10,6 +11,9 @@ using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
+using TGC.Core.Direct3D;
+using SharpDX;
+using Color = System.Drawing.Color;
 
 namespace TGC.Examples.Lights
 {
@@ -130,7 +134,7 @@ namespace TGC.Examples.Lights
 
             //Configurar los valores de cada luz
             var move = new TGCVector3(0, 0, lightMoveModifier.Value ? interp.update(ElapsedTime) : 0);
-            var lightColors = new ColorValue[lightMeshes.Length];
+            var lightColors = new Color4[lightMeshes.Length];
             var pointLightPositions = new TGCVector4[lightMeshes.Length];
             var pointLightIntensity = new float[lightMeshes.Length];
             var pointLightAttenuation = new float[lightMeshes.Length];
@@ -140,7 +144,7 @@ namespace TGC.Examples.Lights
                 lightMesh.Position = origLightPos[i] + TGCVector3.Scale(move, i + 1);
                 lightMesh.Transform = TGCMatrix.Translation(lightMesh.Position);
 
-                lightColors[i] = ColorValue.FromColor(lightMesh.Color);
+                lightColors[i] = lightMesh.Color.ToColor4();
                 pointLightPositions[i] = TGCVector3.TGCVector3ToTGCVector4(lightMesh.Position);
                 pointLightIntensity[i] = lightIntensityModifier.Value;
                 pointLightAttenuation[i] = lightAttenuationModifier.Value;
@@ -153,12 +157,12 @@ namespace TGC.Examples.Lights
                 if (lightEnable)
                 {
                     //Cargar variables de shader
-                    mesh.Effect.SetValue("lightColor", lightColors);
-                    mesh.Effect.SetValue("lightPosition", TGCVector4.TGCVector4ArrayToVector4Array(pointLightPositions));
+                    mesh.Effect.SetVectorArray("lightColor", lightColors);
+                    mesh.Effect.SetVectorArray("lightPosition", TGCVector4.TGCVector4ArrayToVector4Array(pointLightPositions));
                     mesh.Effect.SetValue("lightIntensity", pointLightIntensity);
                     mesh.Effect.SetValue("lightAttenuation", pointLightAttenuation);
-                    mesh.Effect.SetValue("materialEmissiveColor", ColorValue.FromColor(mEmissiveModifier.Value));
-                    mesh.Effect.SetValue("materialDiffuseColor", ColorValue.FromColor(mDiffuseModifier.Value));
+                    mesh.Effect.SetVector("materialEmissiveColor", mEmissiveModifier.Value.ToColor4());
+                    mesh.Effect.SetVector("materialDiffuseColor", mDiffuseModifier.Value.ToColor4());
                 }
 
                 //Renderizar modelo

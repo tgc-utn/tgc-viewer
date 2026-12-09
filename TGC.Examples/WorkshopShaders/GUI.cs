@@ -1,12 +1,16 @@
-using Microsoft.DirectX;
-using Microsoft.DirectX.Direct3D;
+using SharpDX;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
 using System.IO;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Input;
 using TGC.Core.Mathematica;
 using TGC.Examples.Camara;
+using Color = System.Drawing.Color;
+using Rectangle = System.Drawing.Rectangle;
+using Point = System.Drawing.Point;
 
 namespace TGC.Examples.WorkshopShaders
 {
@@ -156,9 +160,9 @@ namespace TGC.Examples.WorkshopShaders
 
         public Sprite sprite;
         public Line line;
-        public Microsoft.DirectX.Direct3D.Font font;
-        public Microsoft.DirectX.Direct3D.Font font_small;
-        public Microsoft.DirectX.Direct3D.Font font_medium;
+        public SharpDX.Direct3D9.Font font;
+        public SharpDX.Direct3D9.Font font_small;
+        public SharpDX.Direct3D9.Font font_medium;
 
         // Cursores
         public Texture[] cursores = new Texture[MAX_CURSOR];
@@ -263,20 +267,20 @@ namespace TGC.Examples.WorkshopShaders
             // lines varios
             line = new Line(d3dDevice);
             // Fonts
-            font = new Microsoft.DirectX.Direct3D.Font(d3dDevice, 22, 0, FontWeight.Light, 0, false, CharacterSet.Default,
-                    Precision.Default, FontQuality.Default, PitchAndFamily.DefaultPitch, "Lucida Console");
+            font = new SharpDX.Direct3D9.Font(d3dDevice, 22, 0, FontWeight.Light, 0, false, FontCharacterSet.Default,
+                    FontPrecision.Default, FontQuality.Default, FontPitchAndFamily.Default, "Lucida Console");
             font.PreloadGlyphs('0', '9');
             font.PreloadGlyphs('a', 'z');
             font.PreloadGlyphs('A', 'Z');
 
-            font_small = new Microsoft.DirectX.Direct3D.Font(d3dDevice, 10, 0, FontWeight.Light, 0, false, CharacterSet.Default,
-                    Precision.Default, FontQuality.Default, PitchAndFamily.DefaultPitch, "Lucida Console");
+            font_small = new SharpDX.Direct3D9.Font(d3dDevice, 10, 0, FontWeight.Light, 0, false, FontCharacterSet.Default,
+                    FontPrecision.Default, FontQuality.Default, FontPitchAndFamily.Default, "Lucida Console");
             font_small.PreloadGlyphs('0', '9');
             font_small.PreloadGlyphs('a', 'z');
             font_small.PreloadGlyphs('A', 'Z');
 
-            font_medium = new Microsoft.DirectX.Direct3D.Font(d3dDevice, 16, 0, FontWeight.Bold, 0, false, CharacterSet.Default,
-                    Precision.Default, FontQuality.Default, PitchAndFamily.DefaultPitch, "Lucida Console");
+            font_medium = new SharpDX.Direct3D9.Font(d3dDevice, 16, 0, FontWeight.Bold, 0, false, FontCharacterSet.Default,
+                    FontPrecision.Default, FontQuality.Default, FontPitchAndFamily.Default, "Lucida Console");
             font_medium.PreloadGlyphs('0', '9');
             font_medium.PreloadGlyphs('a', 'z');
             font_medium.PreloadGlyphs('A', 'Z');
@@ -589,21 +593,21 @@ namespace TGC.Examples.WorkshopShaders
         public void Render()
         {
             Device d3dDevice = D3DDevice.Instance.Device;
-            if (sprite.Disposed)
+            if (sprite.IsDisposed)
                 return;
 
             // elimino cualquier textura que me cague el modulate del vertex color
             d3dDevice.SetTexture(0, null);
             // Desactivo el zbuffer
-            bool ant_zenable = d3dDevice.RenderState.ZBufferEnable;
-            d3dDevice.RenderState.ZBufferEnable = false;
+            bool ant_zenable = (d3dDevice.GetRenderState(RenderState.ZEnable) != 0);
+            d3dDevice.SetRenderState(RenderState.ZEnable, false);
 
             // 1- dibujo los items 2d con una interface de sprites
             sprite.Begin(SpriteFlags.AlphaBlend);
             TGCMatrix matAnt = TGCMatrix.FromMatrix(sprite.Transform) * TGCMatrix.Identity;
             TGCVector2 scale = new TGCVector2(ex, ey);
             TGCVector2 offset = new TGCVector2(ox, oy);
-            sprite.Transform = TGCMatrix.Transformation2D(TGCVector2.Zero, 0, scale, TGCVector2.Zero, 0, offset) * RTQ;
+            sprite.Transform = (TGCMatrix.Transformation2D(TGCVector2.Zero, 0, scale, TGCVector2.Zero, 0, offset) * RTQ).ToMatrix();
 
             int item_desde = item_0;
             // Transicion entre dialogos
@@ -648,7 +652,7 @@ namespace TGC.Examples.WorkshopShaders
 
             // 3- dibujo los items 3d a travez de la interface usual del TGC (usando la camara y un viewport)
             item_sel = -1;
-            d3dDevice.RenderState.ZBufferEnable = true;
+            d3dDevice.SetRenderState(RenderState.ZEnable, true);
             for (int i = item_0; i < cant_items; ++i)
                 if (items[i].item3d)
                 {
@@ -663,7 +667,7 @@ namespace TGC.Examples.WorkshopShaders
                 items[item_sel].Render(this);
 
             // Desactivo el z buffer para los sprites
-            d3dDevice.RenderState.ZBufferEnable = false;
+            d3dDevice.SetRenderState(RenderState.ZEnable, false);
 
             // Items con el flag siempre visible (que no pertenecen a este dialogo)
             for (int i = 0; i < item_desde; ++i)
@@ -672,22 +676,22 @@ namespace TGC.Examples.WorkshopShaders
 
             // 4 - dibujo el cusor con la misma interface de prites
             sprite.Begin(SpriteFlags.AlphaBlend);
-            sprite.Transform = TGCMatrix.Transformation2D(TGCVector2.Zero, 0, TGCVector2.One, TGCVector2.Zero, 0, TGCVector2.Zero);
+            sprite.Transform = (TGCMatrix.Transformation2D(TGCVector2.Zero, 0, TGCVector2.One, TGCVector2.Zero, 0, TGCVector2.Zero)).ToMatrix();
 
             // mano derecha
             float t = delay_move / delay_move0;
             TGCVector3 hand_pos = new TGCVector3(mouse_x, mouse_y, 0) * (1 - t) + new TGCVector3(mouse_x_ant, mouse_y_ant, 0) * t;
             if (cursores[(int)cursor_der] != null)
             {
-                sprite.Transform = TGCMatrix.Transformation2D(TGCVector2.Zero, 0, TGCVector2.One, TGCVector2.Zero, 0, TGCVector2.Zero);
+                sprite.Transform = (TGCMatrix.Transformation2D(TGCVector2.Zero, 0, TGCVector2.One, TGCVector2.Zero, 0, TGCVector2.Zero)).ToMatrix();
                 sprite.Draw(cursores[(int)cursor_der], Rectangle.Empty, new TGCVector3(32, 32, 0), hand_pos, Color.FromArgb(255, 255, 255, 255));
             }
             sprite.End();
 
             // Restauro el zbuffer
-            d3dDevice.RenderState.ZBufferEnable = ant_zenable;
+            d3dDevice.SetRenderState(RenderState.ZEnable, ant_zenable);
             // Restauro la transformacion del sprite
-            sprite.Transform = matAnt;
+            sprite.Transform = (matAnt).ToMatrix();
         }
 
         public void TextOut(int x, int y, string text)
@@ -701,21 +705,21 @@ namespace TGC.Examples.WorkshopShaders
             // elimino cualquier textura que me cague el modulate del vertex color
             d3dDevice.SetTexture(0, null);
             // Desactivo el zbuffer
-            bool ant_zenable = d3dDevice.RenderState.ZBufferEnable;
-            d3dDevice.RenderState.ZBufferEnable = false;
+            bool ant_zenable = (d3dDevice.GetRenderState(RenderState.ZEnable) != 0);
+            d3dDevice.SetRenderState(RenderState.ZEnable, false);
             // pongo la matriz identidad
             TGCMatrix matAnt = TGCMatrix.FromMatrix(sprite.Transform) * TGCMatrix.Identity;
-            sprite.Transform = trapezoidal_style ? RTQ : TGCMatrix.Identity;
+            sprite.Transform = (trapezoidal_style ? RTQ : TGCMatrix.Identity).ToMatrix();
 
             Rectangle rc = new Rectangle(x, y, x + 600, y + 100);
             sprite.Begin(SpriteFlags.AlphaBlend);
-            font.DrawText(sprite, text, rc, DrawTextFormat.NoClip | DrawTextFormat.Top | DrawTextFormat.Left, clr);
+            font.DrawText(sprite, text, rc, FontDrawFlags.NoClip | FontDrawFlags.Top | FontDrawFlags.Left, clr);
             sprite.End();
 
             // Restauro el zbuffer
-            d3dDevice.RenderState.ZBufferEnable = ant_zenable;
+            d3dDevice.SetRenderState(RenderState.ZEnable, ant_zenable);
             // Restauro la transformacion del sprite
-            sprite.Transform = matAnt;
+            sprite.Transform = (matAnt).ToMatrix();
         }
 
         // Interface para agregar items al UI
@@ -923,7 +927,7 @@ namespace TGC.Examples.WorkshopShaders
 
             // dibujo como lista de triangulos
             Device d3dDevice = D3DDevice.Instance.Device;
-            d3dDevice.VertexFormat = VertexFormats.Transformed | VertexFormats.Diffuse;
+            d3dDevice.VertexFormat = VertexFormat.PositionRhw | VertexFormat.Diffuse;
             d3dDevice.DrawUserPrimitives(PrimitiveType.TriangleList, 2, pt);
         }
 
@@ -1012,7 +1016,7 @@ namespace TGC.Examples.WorkshopShaders
 
             // dibujo como lista de triangulos
             Device d3dDevice = D3DDevice.Instance.Device;
-            d3dDevice.VertexFormat = VertexFormats.Transformed | VertexFormats.Diffuse;
+            d3dDevice.VertexFormat = VertexFormat.PositionRhw | VertexFormat.Diffuse;
             d3dDevice.DrawUserPrimitives(PrimitiveType.TriangleList, 2 * (cant_ptos - 1), pt);
         }
 
@@ -1070,7 +1074,7 @@ namespace TGC.Examples.WorkshopShaders
             Transform(pt, cant_ptos + 1);
 
             Device d3dDevice = D3DDevice.Instance.Device;
-            d3dDevice.VertexFormat = VertexFormats.Transformed | VertexFormats.Diffuse;
+            d3dDevice.VertexFormat = VertexFormat.PositionRhw | VertexFormat.Diffuse;
             d3dDevice.DrawUserPrimitives(PrimitiveType.TriangleFan, cant_ptos - 1, pt);
         }
 
@@ -1141,7 +1145,7 @@ namespace TGC.Examples.WorkshopShaders
             Transform(pt, cant_ptos + 1);
 
             Device d3dDevice = D3DDevice.Instance.Device;
-            d3dDevice.VertexFormat = VertexFormats.Transformed | VertexFormats.Diffuse;
+            d3dDevice.VertexFormat = VertexFormat.PositionRhw | VertexFormat.Diffuse;
             d3dDevice.DrawUserPrimitives(PrimitiveType.TriangleFan, cant_ptos - 1, pt);
         }
 
@@ -1270,7 +1274,7 @@ namespace TGC.Examples.WorkshopShaders
             Transform(pt, t);
 
             Device d3dDevice = D3DDevice.Instance.Device;
-            d3dDevice.VertexFormat = VertexFormats.Transformed | VertexFormats.Diffuse;
+            d3dDevice.VertexFormat = VertexFormat.PositionRhw | VertexFormat.Diffuse;
             d3dDevice.DrawUserPrimitives(PrimitiveType.TriangleFan, t - 2, pt);
         }
 
@@ -1316,7 +1320,7 @@ namespace TGC.Examples.WorkshopShaders
             Transform(pt, t);
 
             Device d3dDevice = D3DDevice.Instance.Device;
-            d3dDevice.VertexFormat = VertexFormats.Transformed | VertexFormats.Diffuse;
+            d3dDevice.VertexFormat = VertexFormat.PositionRhw | VertexFormat.Diffuse;
             d3dDevice.DrawUserPrimitives(PrimitiveType.TriangleStrip, t - 2, pt);
         }
 
@@ -1370,13 +1374,13 @@ namespace TGC.Examples.WorkshopShaders
             Transform(pt, t);
 
             Device d3dDevice = D3DDevice.Instance.Device;
-            d3dDevice.VertexFormat = VertexFormats.Transformed | VertexFormats.Diffuse;
+            d3dDevice.VertexFormat = VertexFormat.PositionRhw | VertexFormat.Diffuse;
             d3dDevice.DrawUserPrimitives(PrimitiveType.TriangleStrip, t - 2, pt);
         }
 
         public void DrawImage(string fname, int x0, int y0, int x1, int y1, string mediaDir)
         {
-            if (sprite.Disposed)
+            if (sprite.IsDisposed)
                 return;
 
             // Verifico si la imagen ya esta cargada
@@ -1404,16 +1408,16 @@ namespace TGC.Examples.WorkshopShaders
             TGCVector3 c0 = new TGCVector3(bitmaps[i].Width / 2, bitmaps[i].Height / 2, 0);
             // Determino la escala para que entre justo
             TGCVector2 scale2 = new TGCVector2((x1 - x0) / (float)bitmaps[i].Width, (y1 - y0) / (float)bitmaps[i].Height);
-            sprite.Transform = TGCMatrix.Transformation2D(new TGCVector2(pos.X, pos.Y), 0, scale2, TGCVector2.Zero, 0, TGCVector2.Zero);
+            sprite.Transform = (TGCMatrix.Transformation2D(new TGCVector2(pos.X, pos.Y), 0, scale2, TGCVector2.Zero, 0, TGCVector2.Zero)).ToMatrix();
 
             Device d3dDevice = D3DDevice.Instance.Device;
             d3dDevice.SetTexture(0, null);
-            bool ant_zenable = d3dDevice.RenderState.ZBufferEnable;
-            d3dDevice.RenderState.ZBufferEnable = false;
+            bool ant_zenable = (d3dDevice.GetRenderState(RenderState.ZEnable) != 0);
+            d3dDevice.SetRenderState(RenderState.ZEnable, false);
             sprite.Begin(SpriteFlags.AlphaBlend);
             sprite.Draw(bitmaps[i].texture, c0, pos, Color.FromArgb(255, 255, 255, 255).ToArgb());
             sprite.End();
-            d3dDevice.RenderState.ZBufferEnable = ant_zenable;
+            d3dDevice.SetRenderState(RenderState.ZEnable, ant_zenable);
         }
 
         // Helper para cargar una textura
@@ -1433,15 +1437,15 @@ namespace TGC.Examples.WorkshopShaders
             {
                 if (alpha_channel)
                 {
-                    textura = TextureLoader.FromFile(d3dDevice, fname_aux, -2, -2, 1, Usage.None,
+                    textura = Texture.FromFile(d3dDevice, fname_aux, -2, -2, 1, Usage.None,
                         Format.A8B8G8R8, Pool.Managed, Filter.None, Filter.None, 0);
                     // Mask transparente
                     //SetAlphaChannel(textura, 255, 0, 255);
                 }
                 else
-                    textura = TextureLoader.FromFile(d3dDevice, fname_aux, -2, -2, 1, Usage.None,
+                    textura = Texture.FromFile(d3dDevice, fname_aux, -2, -2, 1, Usage.None,
                         Format.A8B8G8R8, Pool.Managed, Filter.None, Filter.None, 0);
-                //textura = TextureLoader.FromFile(d3dDevice, fname_aux);
+                //textura = Texture.FromFile(d3dDevice, fname_aux);
             }
             catch (Exception)
             {
@@ -1460,8 +1464,8 @@ namespace TGC.Examples.WorkshopShaders
                 int m_dwWidth = desc.Width;
                 int m_dwHeight = desc.Height;
                 Surface surf = g_pTexture.GetSurfaceLevel(i);
-                int pitch;
-                GraphicsStream gs = surf.LockRectangle(LockFlags.Discard, out pitch);
+                var rect = surf.LockRectangle(LockFlags.Discard, out DataStream gs);
+                int pitch = rect.Pitch;
                 int size = m_dwHeight * pitch;
                 byte[] buffer = new byte[size];
                 gs.Read(buffer, 0, size);
@@ -1484,7 +1488,7 @@ namespace TGC.Examples.WorkshopShaders
                     }
                 }
 
-                gs = surf.LockRectangle(LockFlags.Discard);
+                surf.LockRectangle(LockFlags.Discard, out gs);
                 gs.Write(buffer, 0, size);
                 surf.UnlockRectangle();
             }

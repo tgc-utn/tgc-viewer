@@ -1,8 +1,9 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Examples.Example;
@@ -56,7 +57,7 @@ namespace TGC.Examples.WorkshopShaders
             }
             // Texto del boton
             Rectangle rc2 = new Rectangle(rc.Left + 40, rc.Top + 3, rc.Width, rc.Height - 3);
-            font.DrawText(gui.sprite, text, rc2, DrawTextFormat.VerticalCenter | DrawTextFormat.Left, Color.WhiteSmoke);
+            font.DrawText(gui.sprite, text, rc2, FontDrawFlags.VerticalCenter | FontDrawFlags.Left, Color.WhiteSmoke);
         }
     }
 
@@ -138,7 +139,7 @@ namespace TGC.Examples.WorkshopShaders
 
             // Texto del boton
             Rectangle rc2 = new Rectangle(rc.Left + 90, rc.Top + 3, rc.Width, rc.Height - 3);
-            font.DrawText(gui.sprite, text, rc2, DrawTextFormat.VerticalCenter | DrawTextFormat.Left,
+            font.DrawText(gui.sprite, text, rc2, FontDrawFlags.VerticalCenter | FontDrawFlags.Left,
                 sel ? Color.Black : Color.WhiteSmoke);
         }
     }
@@ -156,7 +157,7 @@ namespace TGC.Examples.WorkshopShaders
         // custom draw
         public override void Render(DXGui gui)
         {
-            gui.font.DrawText(gui.sprite, text, rc, DrawTextFormat.Left, Color.WhiteSmoke);
+            gui.font.DrawText(gui.sprite, text, rc, FontDrawFlags.Left, Color.WhiteSmoke);
             gui.DrawLine(rc.Left, rc.Bottom, rc.Right, rc.Bottom, 6, Color.FromArgb(131, 108, 34));
             gui.DrawLine(rc.Left, rc.Bottom - 2, rc.Right, rc.Bottom - 2, 2, Color.FromArgb(255, 240, 134));
         }

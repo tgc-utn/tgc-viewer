@@ -1,13 +1,13 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
 using TGC.Examples.UserControls.Modifier;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.GeometryBasics
 {
@@ -80,7 +80,7 @@ namespace TGC.Examples.GeometryBasics
             //Triangulo 2.
             //Current texture
             currentTexurePah = MediaDir + "Texturas\\baldosaFacultad.jpg";
-            texture = TextureLoader.FromFile(D3DDevice.Instance.Device, currentTexurePah);
+            texture = Texture.FromFile(D3DDevice.Instance.Device, currentTexurePah);
 
             //Modifiers
             vertex1Modifier = AddVertex3f("vertex1", new TGCVector3(-3, -3, -3), new TGCVector3(3, 3, 3), new TGCVector3(-1, 0, 0));
@@ -101,7 +101,7 @@ namespace TGC.Examples.GeometryBasics
 
             //Triangulo 3.
             //Crear vertexBuffer
-            vertexBuffer = new VertexBuffer(typeof(CustomVertex.PositionColored), 3, D3DDevice.Instance.Device, Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionColored.Format, Pool.Default);
+            vertexBuffer = new VertexBuffer(D3DDevice.Instance.Device, 3 * SharpDX.Utilities.SizeOf<CustomVertex.PositionColored>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionColored.Format, Pool.Default);
 
             //Cargar informacion de vertices: (X,Y,Z) + Color
             var data = new CustomVertex.PositionColored[3];
@@ -138,7 +138,7 @@ namespace TGC.Examples.GeometryBasics
 
             //Especificar formato de triangulo
             D3DDevice.Instance.Device.VertexFormat = CustomVertex.PositionColored.Format;
-            D3DDevice.Instance.Device.Transform.World = TGCMatrix.Translation(-2.5f, 0, 0).ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.World, TGCMatrix.Translation(-2.5f, 0, 0).ToMatrix());
             //Dibujar 1 primitiva (nuestro triangulo)
             D3DDevice.Instance.Device.DrawUserPrimitives(PrimitiveType.TriangleList, 1, simpleTriangleData);
 
@@ -148,7 +148,7 @@ namespace TGC.Examples.GeometryBasics
             if (currentTexurePah != selectedTexture)
             {
                 currentTexurePah = selectedTexture;
-                texture = TextureLoader.FromFile(D3DDevice.Instance.Device, currentTexurePah);
+                texture = Texture.FromFile(D3DDevice.Instance.Device, currentTexurePah);
             }
 
             //Crear triangulo segun datos del usuario
@@ -171,7 +171,7 @@ namespace TGC.Examples.GeometryBasics
 
             //Rotacion
             var rotation = rotationModifier.Value;
-            D3DDevice.Instance.Device.Transform.World = (TGCMatrix.Identity * TGCMatrix.RotationY(rotation)).ToMatrix();
+            D3DDevice.Instance.Device.SetTransform(TransformState.World, (TGCMatrix.Identity * TGCMatrix.RotationY(rotation)).ToMatrix());
 
             //Habilitar textura
             var textureEnable = textureEnableModifier.Value;
@@ -192,8 +192,8 @@ namespace TGC.Examples.GeometryBasics
             //Especificar formato de triangulos
             D3DDevice.Instance.Device.VertexFormat = CustomVertex.PositionColored.Format;
             //Cargar VertexBuffer a renderizar
-            D3DDevice.Instance.Device.SetStreamSource(0, vertexBuffer, 0);
-            D3DDevice.Instance.Device.Transform.World = TGCMatrix.Translation(2.5f, 0, 0).ToMatrix();
+            D3DDevice.Instance.Device.SetStreamSource(0, vertexBuffer, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionColored>());
+            D3DDevice.Instance.Device.SetTransform(TransformState.World, TGCMatrix.Translation(2.5f, 0, 0).ToMatrix());
             //Dibujar 1 primitiva
             D3DDevice.Instance.Device.DrawPrimitives(PrimitiveType.TriangleList, 0, 1);
 

@@ -1,6 +1,7 @@
-﻿using Microsoft.DirectX.Direct3D;
+﻿using SharpDX.Direct3D9;
 using System.Drawing;
 using System.Windows.Forms;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.Shaders;
@@ -9,7 +10,6 @@ using TGC.Examples.BulletPhysics.Physics;
 using TGC.Examples.Camara;
 using TGC.Examples.Example;
 using TGC.Examples.UserControls;
-using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Examples.BulletPhysics
 {
@@ -63,7 +63,7 @@ namespace TGC.Examples.BulletPhysics
             var cellsX = (width - 1 + size - 1) / size;
             var cellsZ = (length - 1 + size - 1) / size;
             totalVertices = 2 * 3 * cellsX * cellsZ;
-            vertexBuffer = new VertexBuffer(typeof(CustomVertex.PositionTextured), totalVertices, D3DDevice.Instance.Device, Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
+            vertexBuffer = new VertexBuffer(D3DDevice.Instance.Device, totalVertices * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
             //Almacenar informacion en VertexBuffer
 
             //Cargar vertices
@@ -117,7 +117,7 @@ namespace TGC.Examples.BulletPhysics
             //Rotar e invertir textura
             var b = (Bitmap)Image.FromFile(MediaDir + "Texturas/pasto.jpg");
             b.RotateFlip(RotateFlipType.Rotate90FlipX);
-            terrainTexture = Texture.FromBitmap(D3DDevice.Instance.Device, b, Usage.AutoGenerateMipMap, Pool.Managed);
+            terrainTexture = D3DExtensions.TextureFromBitmap(D3DDevice.Instance.Device, b, Usage.AutoGenerateMipMap, Pool.Managed);
 
             //Shader
             effect = TGCShaders.Instance.VariosShader;
@@ -146,13 +146,13 @@ namespace TGC.Examples.BulletPhysics
             physicsExample.Render(ElapsedTime);
 
             //Textura
-            effect.SetValue("texDiffuseMap", terrainTexture);
+            effect.SetTexture("texDiffuseMap", terrainTexture);
             TexturesManager.Instance.clear(1);
 
             TGCShaders.Instance.SetShaderMatrix(effect, TGCMatrix.Identity);
             D3DDevice.Instance.Device.VertexDeclaration = TGCShaders.Instance.VdecPositionTextured;
             effect.Technique = technique;
-            D3DDevice.Instance.Device.SetStreamSource(0, vertexBuffer, 0);
+            D3DDevice.Instance.Device.SetStreamSource(0, vertexBuffer, 0, SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>());
 
             //Render con shader
             effect.Begin(0);

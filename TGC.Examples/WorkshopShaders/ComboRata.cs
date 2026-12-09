@@ -1,10 +1,11 @@
-using Microsoft.DirectX.Direct3D;
+using SharpDX.Direct3D9;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using TGC.Core.BoundingVolumes;
 using TGC.Core.Collision;
+using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
@@ -77,17 +78,17 @@ namespace TGC.Examples.WorkshopShaders
             TgcSceneLoader loader = new TgcSceneLoader();
             scene = loader.loadSceneFromFile(MediaDir + "WorkshopShaders\\comborata\\comborata-TgcScene.xml");
 
-            g_pBaseTexture = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\rocks.jpg");
-            g_pHeightmap = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\NM_height_rocks.tga");
+            g_pBaseTexture = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\rocks.jpg");
+            g_pHeightmap = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\NM_height_rocks.tga");
 
-            g_pBaseTexture2 = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\stones.bmp");
-            g_pHeightmap2 = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\NM_height_stones.tga");
+            g_pBaseTexture2 = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\stones.bmp");
+            g_pHeightmap2 = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\NM_height_stones.tga");
 
-            g_pBaseTexture3 = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\granito.jpg");
-            g_pHeightmap3 = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\NM_height_saint.tga");
+            g_pBaseTexture3 = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\granito.jpg");
+            g_pHeightmap3 = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\NM_height_saint.tga");
 
-            g_pBaseTexture4 = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\granito.jpg");
-            g_pHeightmap4 = TextureLoader.FromFile(d3dDevice, MediaDir + "Texturas\\NM_four_height.tga");
+            g_pBaseTexture4 = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\granito.jpg");
+            g_pHeightmap4 = Texture.FromFile(d3dDevice, MediaDir + "Texturas\\NM_four_height.tga");
 
             foreach (TgcMesh mesh in scene.Meshes)
             {
@@ -99,7 +100,7 @@ namespace TGC.Examples.WorkshopShaders
 
             //Cargar Shader
             string compilationErrors;
-            effect = Effect.FromFile(d3dDevice, MyShaderDir + "Parallax.fx", null, null, ShaderFlags.None, null, out compilationErrors);
+            effect = D3DExtensions.EffectFromFile(d3dDevice, MyShaderDir + "Parallax.fx", ShaderFlags.None, out compilationErrors);
             if (effect == null)
             {
                 throw new Exception("Error al cargar shader. Errores: " + compilationErrors);
@@ -155,7 +156,7 @@ namespace TGC.Examples.WorkshopShaders
             // le cambio el font
             gui.font.Dispose();
             // Fonts
-            gui.font = new Microsoft.DirectX.Direct3D.Font(d3dDevice, 12, 0, FontWeight.Bold, 0, false, CharacterSet.Default, Precision.Default, FontQuality.Default, PitchAndFamily.DefaultPitch, "Lucida Console");
+            gui.font = new SharpDX.Direct3D9.Font(d3dDevice, 12, 0, FontWeight.Bold, 0, false, FontCharacterSet.Default, FontPrecision.Default, FontQuality.Default, FontPitchAndFamily.Default, "Lucida Console");
             gui.font.PreloadGlyphs('0', '9');
             gui.font.PreloadGlyphs('a', 'z');
             gui.font.PreloadGlyphs('A', 'Z');
@@ -214,8 +215,8 @@ namespace TGC.Examples.WorkshopShaders
             effect.SetValue("fvEyePosition", TGCVector3.TGCVector3ToFloat3Array(Camera.Position));
 
             effect.SetValue("time", time);
-            effect.SetValue("aux_Tex", g_pBaseTexture);
-            effect.SetValue("height_map", g_pHeightmap);
+            effect.SetTexture("aux_Tex", g_pBaseTexture);
+            effect.SetTexture("height_map", g_pHeightmap);
             effect.SetValue("phong_lighting", true);
 
             d3dDevice.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
@@ -280,23 +281,23 @@ namespace TGC.Examples.WorkshopShaders
                 {
                     case 0:
                     default:
-                        effect.SetValue("aux_Tex", g_pBaseTexture);
-                        effect.SetValue("height_map", g_pHeightmap);
+                        effect.SetTexture("aux_Tex", g_pBaseTexture);
+                        effect.SetTexture("height_map", g_pHeightmap);
                         break;
 
                     case 1:
-                        effect.SetValue("aux_Tex", g_pBaseTexture2);
-                        effect.SetValue("height_map", g_pHeightmap2);
+                        effect.SetTexture("aux_Tex", g_pBaseTexture2);
+                        effect.SetTexture("height_map", g_pHeightmap2);
                         break;
 
                     case 2:
-                        effect.SetValue("aux_Tex", g_pBaseTexture3);
-                        effect.SetValue("height_map", g_pHeightmap3);
+                        effect.SetTexture("aux_Tex", g_pBaseTexture3);
+                        effect.SetTexture("height_map", g_pHeightmap3);
                         break;
 
                     case 3:
-                        effect.SetValue("aux_Tex", g_pBaseTexture4);
-                        effect.SetValue("height_map", g_pHeightmap4);
+                        effect.SetTexture("aux_Tex", g_pBaseTexture4);
+                        effect.SetTexture("height_map", g_pHeightmap4);
                         break;
                 }
 
@@ -326,7 +327,7 @@ namespace TGC.Examples.WorkshopShaders
                 if (dist < max_dist)
                 {
                     pos_enemigo.Y = m.BoundingBox.PMax.Y * 0.75f + m.BoundingBox.PMin.Y * 0.25f;
-                    pos_enemigo.Project(d3dDevice.Viewport, TGCMatrix.FromMatrix(d3dDevice.Transform.Projection), TGCMatrix.FromMatrix(d3dDevice.Transform.View), TGCMatrix.FromMatrix(d3dDevice.Transform.World));
+                    pos_enemigo.Project(d3dDevice.Viewport, TGCMatrix.FromMatrix(d3dDevice.GetTransform(TransformState.Projection)), TGCMatrix.FromMatrix(d3dDevice.GetTransform(TransformState.View)), TGCMatrix.FromMatrix(d3dDevice.GetTransform(TransformState.World)));
                     if (pos_enemigo.Z > 0 && pos_enemigo.Z < 1)
                     {
                         float an = (max_dist - dist) / max_dist * 3.1415f * 2.0f;
@@ -346,7 +347,7 @@ namespace TGC.Examples.WorkshopShaders
         public void renderHUD()
         {
             Device d3dDevice = D3DDevice.Instance.Device;
-            d3dDevice.RenderState.ZBufferEnable = false;
+            d3dDevice.SetRenderState(RenderState.ZEnable, false);
             int W = D3DDevice.Instance.Width;
             int H = D3DDevice.Instance.Height;
 
@@ -439,7 +440,7 @@ namespace TGC.Examples.WorkshopShaders
             gui.DrawSolidPoly(P, 5, Color.Green);
             gui.DrawPoly(P, 5, 2, Color.YellowGreen);
 
-            d3dDevice.RenderState.ZBufferEnable = true;
+            d3dDevice.SetRenderState(RenderState.ZEnable, true);
             gui.Render();
         }
 
