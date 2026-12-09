@@ -5,6 +5,7 @@ using System.Windows.Forms;
 using TGC.Core.UserControls;
 using TGC.Core.UserControls.Modifier;
 using TGC.Examples.Example;
+using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace Examples.Shaders
 {

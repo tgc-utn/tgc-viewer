@@ -1,6 +1,7 @@
 ﻿using System;
 using Microsoft.DirectX.Direct3D;
 using TGC.Core.Direct3D;
+using CustomVertex = TGC.Core.Direct3D.ManagedDirectX.CustomVertex;
 
 namespace TGC.Core.Shaders
 {

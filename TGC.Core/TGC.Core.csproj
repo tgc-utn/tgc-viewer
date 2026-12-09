@@ -108,6 +108,7 @@
     <Compile Include="Textures\PoolItem.cs" />
     <Compile Include="Text\TGCText2D.cs" />
     <Compile Include="Camara\TgcCamera.cs" />
+    <Compile Include="Direct3D\ManagedDirectX\CustomVertex.cs" />
     <Compile Include="Direct3D\D3DDevice.cs" />
     <Compile Include="Example\TGCExample.cs" />
     <Compile Include="Fog\TGCFog.cs" />
