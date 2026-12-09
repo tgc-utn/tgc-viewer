@@ -286,11 +286,11 @@ namespace TGC.Examples.WorkshopShaders
             Device d3dDevice = D3DDevice.Instance.Device;
 
             // Actualizo la direccion
-            if (Input.keyDown(Microsoft.DirectX.DirectInput.Key.A))
+            if (Input.keyDown(SharpDX.DirectInput.Key.A))
             {
                 dir_an += 1f * ElapsedTime;
             }
-            if (Input.keyDown(Microsoft.DirectX.DirectInput.Key.D))
+            if (Input.keyDown(SharpDX.DirectInput.Key.D))
             {
                 dir_an -= 1f * ElapsedTime;
             }

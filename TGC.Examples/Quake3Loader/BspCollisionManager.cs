@@ -1,4 +1,4 @@
-﻿using Microsoft.DirectX.DirectInput;
+﻿using SharpDX.DirectInput;
 using System;
 using TGC.Core.BoundingVolumes;
 using TGC.Core.Input;
