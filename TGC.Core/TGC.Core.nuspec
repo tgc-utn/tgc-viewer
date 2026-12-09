@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>TGC.Core</id>
+    <version>3.0.0</version>
+    <title>TGC - Core</title>
+    <authors>TGC - UTN.BA</authors>
+    <owners>TGC - UTN.BA</owners>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <license type="expression">MIT</license>
+    <readme>README.md</readme>
+    <projectUrl>https://github.com/tgc-utn/tgc-viewer</projectUrl>
+    <description>Biblioteca de renderizado 3D académico utilizado para realizar los trabajos prácticos de la asignatura electiva Técnicas de Gráficos por Computadora (TGC) en la carrera de Ingeniería en Sistemas de Información. Universidad Tecnológica Nacional, Facultad Regional Buenos Aires (UTN-FRBA).</description>
+    <summary>Biblioteca de renderizado 3D académico.</summary>
+    <releaseNotes>* Managed DirectX reemplazado por SharpDX 4.2.0 (Direct3D 9, D3DX, DirectInput y matemática); el sonido pasa de DirectSound a XAudio2 y X3DAudio. Cambia la API pública: los tipos de Managed DirectX pasan a ser los de SharpDX.
+* TGC.Core.Direct3D.ManagedDirectX: lo que usaba TGC de Managed DirectX y SharpDX no trae, con la misma interfaz. CustomVertex con los mismos nombres y campos, D3DMesh con la interfaz del Mesh de Managed DirectX (envuelve al Mesh de SharpDX) y D3DExtensions (fuentes, sprites, colores, setters de effects).
+* D3DDevice.SaveScreenshot guarda el último cuadro dibujado en una imagen.
+* Sonido: TGCStaticSound, TGC3DSound y TGCDirectSound mantienen sus métodos; DsDevice pasa a ser el motor de XAudio2 y los WAV que no son PCM (MS-ADPCM) los convierte a PCM el codec de Windows.
+* Necesita D3DX 9 (d3dx9_43.dll), del DirectX End-User Runtime de junio de 2010.</releaseNotes>
+    <copyright>Copyright © 2016 - 2026</copyright>
+    <repository type="git" url="https://github.com/tgc-utn/tgc-viewer.git" />
+    <dependencies>
+      <group targetFramework=".NETFramework4.8.1">
+        <dependency id="BulletSharp" version="0.11.1" />
+        <dependency id="SharpDX" version="4.2.0" />
+        <dependency id="SharpDX.Direct3D9" version="4.2.0" />
+        <dependency id="SharpDX.DirectInput" version="4.2.0" />
+        <dependency id="SharpDX.XAudio2" version="4.2.0" />
+        <dependency id="SharpDX.Mathematics" version="4.2.0" />
+      </group>
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="bin\Release\TGC.Core.dll" target="lib\net481" />
+    <file src="bin\Release\TGC.Core.pdb" target="lib\net481" />
+    <file src="bin\Release\TGC.Core.XML" target="lib\net481" />
+    <file src="..\README.md" target="" />
+  </files>
+</package>
