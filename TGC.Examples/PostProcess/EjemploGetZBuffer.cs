@@ -108,6 +108,9 @@ namespace TGC.Examples.PostProcess
             //Restaurar render target original
             D3DDevice.Instance.Device.SetRenderTarget(0, pOldRT);
             D3DDevice.Instance.Device.DepthStencilSurface = pOldDS;
+            //GetRenderTarget y DepthStencilSurface suman una referencia: se liberan las que se pidieron arriba
+            pOldRT.Dispose();
+            pOldDS.Dispose();
             D3DDevice.Instance.Device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
 
             //Cargar textura de zBuffer al shader
@@ -130,9 +133,9 @@ namespace TGC.Examples.PostProcess
 
         public override void Dispose()
         {
-            pOldRT.Dispose();
             zBufferTexture.Dispose();
             depthStencil.Dispose();
+            effect.Dispose();
             foreach (var mesh in meshes)
             {
                 mesh.Dispose();
