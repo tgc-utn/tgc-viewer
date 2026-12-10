@@ -220,12 +220,21 @@ namespace TGC.Examples.Deferred
                 positionRenderTarget.Dispose();
                 normalsRenderTarget.Dispose();
                 baseColorRenderTarget.Dispose();
+                //GetRenderTarget y DepthStencilSurface suman una referencia: se liberan las que se pidieron arriba
+                defaultRenderTarget.Dispose();
+                defaultDepth.Dispose();
             }
         }
 
         public override void Dispose()
         {
             meshes.ForEach(mesh => mesh.Dispose());
+            deferredEffect.Dispose();
+            fullScreenQuad.Dispose();
+            position.Dispose();
+            normals.Dispose();
+            baseColor.Dispose();
+            depth.Dispose();
         }
 
         private void InitializeLights()

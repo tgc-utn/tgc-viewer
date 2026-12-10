@@ -162,6 +162,10 @@ namespace TGC.Examples.ShadersExamples
             RenderFPS();
             device.EndScene();
             device.Present();
+
+            //GetRenderTarget y DepthStencilSurface suman una referencia: se liberan las que se pidieron arriba
+            pOldRT.Dispose();
+            pOldDS.Dispose();
         }
 
         public override void Dispose()
