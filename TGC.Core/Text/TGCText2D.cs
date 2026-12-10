@@ -90,6 +90,7 @@ namespace TGC.Core.Text
         public void Dispose()
         {
             D3dFont.Dispose();
+            TextSprite.Dispose();
         }
 
         public void Render()
