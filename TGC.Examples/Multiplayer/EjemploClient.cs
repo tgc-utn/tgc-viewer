@@ -137,6 +137,7 @@ namespace TGC.Examples.Multiplayer
         public override void Dispose()
         {
             CloseSocket();
+            text.Dispose();
         }
     }
 }

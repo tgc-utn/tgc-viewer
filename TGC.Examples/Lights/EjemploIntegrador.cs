@@ -250,6 +250,8 @@ namespace TGC.Examples.Lights
             foreach (var m in bumpMeshes)
             {
                 m.Dispose();
+                //TgcMeshBumpMapping no libera sus normal maps
+                System.Array.ForEach(m.NormalMaps, normalMap => normalMap.Dispose());
             }
             foreach (var m in commonMeshes)
             {

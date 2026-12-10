@@ -114,6 +114,9 @@ namespace TGC.Examples.Transformations
             boundingSphere.Dispose();
             sphere.Dispose();
             shark.Dispose();
+            fromArrow.Dispose();
+            toArrow.Dispose();
+            crossArrow.Dispose();
         }
 
         private bool PickingInsideSphere()

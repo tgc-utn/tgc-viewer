@@ -266,6 +266,7 @@ namespace TGC.Examples.Collision
             collisionableSphere.Dispose();
             collisionableMeshAABB.Dispose();
             collisionableCylinder.Dispose();
+            personaje.Dispose();
         }
     }
 }

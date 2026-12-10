@@ -112,6 +112,7 @@ namespace TGC.Examples.GeometryBasics
         public override void Dispose()
         {
             arrow.Dispose();
+            box.Dispose();
         }
     }
 }

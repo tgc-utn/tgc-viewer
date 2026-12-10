@@ -52,6 +52,20 @@ namespace TGC.Examples.Optimization.KdtTree
         }
 
         /// <summary>
+        ///     Libera las cajas de debug.
+        /// </summary>
+        public void Dispose()
+        {
+            if (debugKdTreeBoxes != null)
+            {
+                foreach (var box in debugKdTreeBoxes)
+                {
+                    box.Dispose();
+                }
+            }
+        }
+
+        /// <summary>
         ///     Renderizar en forma optimizado utilizando el KdTree para hacer FrustumCulling
         /// </summary>
         public void render(TgcFrustum frustum, bool debugEnabled)
