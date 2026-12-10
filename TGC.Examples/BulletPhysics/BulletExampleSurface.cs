@@ -57,7 +57,14 @@ namespace TGC.Examples.BulletPhysics
             //Crear vertexBuffer
             int width = 1200;
             int length = 1200;
-            totalVertices = 2 * 3 * (width - 1) * (length - 1);
+            int a = 64;
+            int size = 80;
+            //El loop de abajo recorre la grilla de a "size" unidades: una celda (2 triangulos) cada size, redondeando
+            //para arriba. Antes se reservaba una celda por unidad (8,6 millones de vertices, 172 MB) y solo se
+            //cargaban 225 celdas: el resto eran triangulos degenerados que se dibujaban y se pasaban a Bullet.
+            var cellsX = (width - 1 + size - 1) / size;
+            var cellsZ = (length - 1 + size - 1) / size;
+            totalVertices = 2 * 3 * cellsX * cellsZ;
             vertexBuffer = new VertexBuffer(D3DDevice.Instance.Device, totalVertices * SharpDX.Utilities.SizeOf<CustomVertex.PositionTextured>(), Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
             //Almacenar informacion en VertexBuffer
 
@@ -70,8 +77,6 @@ namespace TGC.Examples.BulletPhysics
             center.X = center.X - width / 2;
             center.Z = center.Z - length / 2;
 
-            int a = 64;
-            int size = 80;
             int n = 0;
             int triangles = 0;
             int vertexes = 0;
