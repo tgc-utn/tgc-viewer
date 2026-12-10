@@ -119,6 +119,12 @@ namespace TGC.Examples.UserControls.Networking
         /// </summary>
         public void disconnectServer()
         {
+            //Si el servidor nunca se inicio no hay nada que cerrar
+            if (allClients == null)
+            {
+                return;
+            }
+
             foreach (var clientInfo in allClients)
                 try
                 {
