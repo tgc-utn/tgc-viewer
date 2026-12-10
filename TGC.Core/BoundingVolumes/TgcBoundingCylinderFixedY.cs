@@ -4,6 +4,8 @@ using TGC.Core.Direct3D.ManagedDirectX;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
+using TGC.Core.Shaders;
+using TGC.Core.Textures;
 
 namespace TGC.Core.BoundingVolumes
 {
@@ -156,7 +158,19 @@ namespace TGC.Core.BoundingVolumes
             updateDraw();
 
             //dibujamos
+            //Con el shader de vertices coloreados, como los demas bounding volumes: sin el, el dibujo dependia del
+            //estado que hubiera dejado otro objeto y fallaba si nadie habia fijado el formato de vertice.
+            TexturesManager.Instance.clear(0);
+            TexturesManager.Instance.clear(1);
+            var effect = TGCShaders.Instance.VariosShader;
+            TGCShaders.Instance.SetShaderMatrixIdentity(effect);
+            D3DDevice.Instance.Device.VertexDeclaration = TGCShaders.Instance.VdecPositionColored;
+            effect.Technique = TGCShaders.T_POSITION_COLORED;
+            effect.Begin(0);
+            effect.BeginPass(0);
             D3DDevice.Instance.Device.DrawUserPrimitives(PrimitiveType.LineList, vertices.Length / 2, vertices);
+            effect.EndPass();
+            effect.End();
         }
 
         public void Dispose()
