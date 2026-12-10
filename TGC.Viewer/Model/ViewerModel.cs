@@ -225,8 +225,16 @@ namespace TGC.Viewer.Model
         {
             if (ExampleLoader.CurrentExample != null)
             {
-                ExampleLoader.CurrentExample.Dispose();
-                ExampleLoader.CurrentExample = null;
+                try
+                {
+                    ExampleLoader.CurrentExample.Dispose();
+                }
+                finally
+                {
+                    //Aunque el Dispose falle, el ejemplo deja de ser el actual: si no, cada cambio de ejemplo
+                    //volveria a llamar al mismo Dispose y el viewer quedaria trabado
+                    ExampleLoader.CurrentExample = null;
+                }
             }
         }
 
