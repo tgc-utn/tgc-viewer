@@ -148,6 +148,8 @@ namespace TGC.Examples.PostProcess
             //Ahora volvemos a restaurar el render target original (osea dibujar a la pantalla)
             D3DDevice.Instance.Device.SetRenderTarget(0, pOldRT);
             D3DDevice.Instance.Device.DepthStencilSurface = depthStencilOld;
+            //GetRenderTarget suma una referencia a la superficie: se libera la que se pidio arriba
+            pOldRT.Dispose();
 
             //Luego tomamos lo dibujado antes y lo combinamos con una textura con efecto de alarma
             drawPostProcess(D3DDevice.Instance.Device, ElapsedTime);
@@ -228,6 +230,7 @@ namespace TGC.Examples.PostProcess
             screenQuadVB.Dispose();
             renderTarget2D.Dispose();
             depthStencil.Dispose();
+            depthStencilOld.Dispose();
         }
     }
 }

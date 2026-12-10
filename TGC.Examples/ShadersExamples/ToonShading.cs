@@ -212,6 +212,7 @@ namespace TGC.Examples.ShadersExamples
             //BaseTexture.ToFile(g_pRenderTarget, "scene.bmp", ImageFileFormat.Bmp);
 
             // genero el normal map:
+            pSurf.Dispose();
             pSurf = g_pNormals.GetSurfaceLevel(0);
             D3DDevice.Instance.Device.SetRenderTarget(0, pSurf);
             D3DDevice.Instance.Device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
@@ -250,6 +251,11 @@ namespace TGC.Examples.ShadersExamples
             RenderAxis();
             D3DDevice.Instance.Device.EndScene();
             D3DDevice.Instance.Device.Present();
+
+            //GetRenderTarget, DepthStencilSurface y GetSurfaceLevel suman una referencia: se liberan las que se pidieron arriba
+            pOldRT.Dispose();
+            pOldDS.Dispose();
+            pSurf.Dispose();
         }
 
         public override void Dispose()

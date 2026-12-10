@@ -95,6 +95,8 @@ namespace TGC.Examples.ShadersExamples
             sphere.UpdateValues();
 
             this.mesh = sphere.ToMesh("Mesh");
+            //ToMesh le pasa al mesh un clon de la textura: la esfera ya no hace falta
+            sphere.Dispose();
 
             this.mesh.Effect = this.effect;
         }
