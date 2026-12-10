@@ -52,6 +52,20 @@ namespace TGC.Examples.Optimization.Quadtree
         }
 
         /// <summary>
+        ///     Libera las cajas de debug.
+        /// </summary>
+        public void Dispose()
+        {
+            if (debugQuadtreeBoxes != null)
+            {
+                foreach (var box in debugQuadtreeBoxes)
+                {
+                    box.Dispose();
+                }
+            }
+        }
+
+        /// <summary>
         ///     Renderizar en forma optimizado utilizando el Quadtree para hacer FrustumCulling
         /// </summary>
         public void render(TgcFrustum frustum, bool debugEnabled)

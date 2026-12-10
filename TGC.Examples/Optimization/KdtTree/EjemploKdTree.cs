@@ -102,6 +102,7 @@ namespace TGC.Examples.Optimization.KdtTree
             {
                 mesh.Dispose();
             }
+            kdtree.Dispose();
         }
     }
 }

@@ -149,6 +149,7 @@ namespace TGC.Examples.Engine2D.Spaceship
             asteroidBitmap.D3dTexture.Dispose();
             misilBitmap.D3dTexture.Dispose();
             spaceshipBitmap.D3dTexture.Dispose();
+            spriteDrawer.Dispose();
         }
 
         #region Singleton

@@ -255,6 +255,10 @@ namespace TGC.Examples.WorkshopShaders
 
             for (int i = 0; i < cant_bitmaps; ++i)
                 bitmaps[i].texture.Dispose();
+
+            for (int i = 0; i < MAX_GUI_ITEMS; ++i)
+                if (items[i] != null)
+                    items[i].Dispose();
         }
 
         // interface
@@ -725,6 +729,9 @@ namespace TGC.Examples.WorkshopShaders
         // Interface para agregar items al UI
         public GUIItem InsertItem(GUIItem item)
         {
+            // Si en ese lugar quedo un item de un dialogo ya cerrado, se liberan sus texturas
+            if (items[cant_items] != null && items[cant_items] != item)
+                items[cant_items].Dispose();
             // Inserto el gui item
             items[cant_items] = item;
             // Devuelvo el item pp dicho agregado a la lista

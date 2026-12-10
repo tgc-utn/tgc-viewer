@@ -52,6 +52,20 @@ namespace TGC.Examples.Optimization.Octree
         }
 
         /// <summary>
+        ///     Libera las cajas de debug.
+        /// </summary>
+        public void Dispose()
+        {
+            if (debugOctreeBoxes != null)
+            {
+                foreach (var box in debugOctreeBoxes)
+                {
+                    box.Dispose();
+                }
+            }
+        }
+
+        /// <summary>
         ///     Renderizar en forma optimizado utilizando el Octree para hacer FrustumCulling
         /// </summary>
         public void render(TgcFrustum frustum, bool debugEnabled)

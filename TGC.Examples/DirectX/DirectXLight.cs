@@ -273,7 +273,10 @@ namespace TGC.Examples.DirectX
 
         public override void Dispose()
         {
-            SelectedMesh.Dispose();
+            //SelectedMesh es uno de los dos: se liberan todos
+            teapotMesh.Dispose();
+            faceMesh.Dispose();
+            lightBulb.Dispose();
         }
     }
 }
