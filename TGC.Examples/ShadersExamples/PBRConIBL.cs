@@ -126,6 +126,12 @@ namespace TGC.Examples.ShadersExamples
 
         public override void Init()
         {
+            //El viewer reutiliza la instancia del ejemplo: se descarta lo cargado la vez anterior y se vuelven
+            //a calcular los mapas del entorno en el primer Render
+            pbrTexturedMeshes.Clear();
+            pbrMeshes.Clear();
+            depthStencils.Clear();
+            firstTime = true;
             effect = TGCShaders.Instance.LoadEffect(ShadersDir + "PBRIBL.fx");
 
             InitializeScene();

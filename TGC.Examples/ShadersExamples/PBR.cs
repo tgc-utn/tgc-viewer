@@ -28,7 +28,7 @@ namespace TGC.Examples.ShadersExamples
             METAL
         }
 
-        private Material current;
+        private Material? current;
         private TGCEnumModifier materials;
 
         private TgcMesh sphereMesh;
@@ -59,6 +59,8 @@ namespace TGC.Examples.ShadersExamples
 
         public override void Init()
         {
+            //El viewer reutiliza la instancia del ejemplo: ninguna textura esta cargada todavia
+            current = null;
             InitializeLights();
             InitializeEffect();
             InitializeTextures();
@@ -322,7 +324,7 @@ namespace TGC.Examples.ShadersExamples
 
         public void Dispose()
         {
-            texture.Dispose();
+            texture?.Dispose();
         }
     }
 }
