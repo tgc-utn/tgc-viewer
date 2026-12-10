@@ -35,6 +35,9 @@ namespace TGC.Examples.MeshExamples
 
         public override void Init()
         {
+            //El viewer reutiliza la instancia del ejemplo: la animacion vuelve a empezar de cero
+            disposed = 0;
+
             //Primero creamos una lista de mesh con la misma esena.
             meshes = new List<TgcMesh>();
             var loader = new TgcSceneLoader();
