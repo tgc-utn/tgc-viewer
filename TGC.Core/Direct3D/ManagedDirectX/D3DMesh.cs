@@ -64,10 +64,17 @@ namespace TGC.Core.Direct3D.ManagedDirectX
         /// </summary>
         public Mesh SharpDXMesh { get; private set; }
 
+        //Device del mesh, pedido una sola vez (ver Device).
+        private Device device;
+
         /// <summary>
         ///     Device con el que se creo el mesh.
         /// </summary>
-        public Device Device => SharpDXMesh.Device;
+        /// <remarks>
+        ///     Como en Managed DirectX, devuelve siempre el mismo objeto y se libera con el mesh. El Mesh.Device de SharpDX
+        ///     crea un objeto nuevo y suma una referencia al device en cada llamada.
+        /// </remarks>
+        public Device Device => device ?? (device = SharpDXMesh.Device);
 
         /// <summary>
         ///     Cantidad de triangulos.
@@ -126,6 +133,8 @@ namespace TGC.Core.Direct3D.ManagedDirectX
             }
 
             Disposing?.Invoke(this, EventArgs.Empty);
+            device?.Dispose();
+            device = null;
             SharpDXMesh.Dispose();
             SharpDXMesh = null;
         }

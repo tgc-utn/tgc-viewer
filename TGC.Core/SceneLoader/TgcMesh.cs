@@ -398,6 +398,16 @@ namespace TGC.Core.SceneLoader
                     vertexDeclaration = null;
                 }
 
+                //Y las texturas: el constructor de instancias las clona (suman una referencia en el pool)
+                if (diffuseMaps != null)
+                {
+                    foreach (var diffuseMap in diffuseMaps)
+                    {
+                        diffuseMap?.Dispose();
+                    }
+                    diffuseMaps = null;
+                }
+
                 return;
             }
 
