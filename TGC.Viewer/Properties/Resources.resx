@@ -121,6 +121,9 @@
   <data name="application_exit" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\16x16\application-exit.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="applets_screenshooter" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\16x16\applets-screenshooter.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
   <data name="appointment_soon" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\16x16\appointment-soon.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
