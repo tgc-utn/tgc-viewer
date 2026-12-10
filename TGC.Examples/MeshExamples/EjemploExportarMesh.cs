@@ -53,6 +53,10 @@ namespace TGC.Examples.MeshExamples
 
             sceneRecover = loader.loadSceneFromFile(r.filePath);
 
+            //Las escenas originales solo hacian falta para exportarlas
+            sceneOriginal.DisposeAll();
+            sceneOriginal2.DisposeAll();
+
             Camera.SetCamera(new TGCVector3(-30f, 80f, -100f), new TGCVector3(0f, 75f, 180f));
         }
 

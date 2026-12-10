@@ -120,6 +120,8 @@ namespace TGC.Examples.Animation
             attachment = new TgcSkeletalBoneAttach();
             var attachmentBox = TGCBox.fromSize(new TGCVector3(5, 100, 5), Color.Blue);
             attachment.Mesh = attachmentBox.ToMesh("attachment");
+            //ToMesh le pasa al mesh un clon de lo que necesita: la caja ya no hace falta
+            attachmentBox.Dispose();
             attachment.Bone = mesh.getBoneByName("Bip01 L Hand");
             attachment.Offset = TGCMatrix.Translation(10, -40, 0);
             attachment.updateValues();
@@ -200,7 +202,12 @@ namespace TGC.Examples.Animation
 
         public override void Dispose()
         {
-            //La malla tambien hace dispose del attachment
+            //La malla hace dispose del attachment solo si esta agregado (modifier Attachment prendido)
+            if (!showAttachment)
+            {
+                attachment.Mesh.Dispose();
+            }
+
             mesh.Dispose();
         }
     }

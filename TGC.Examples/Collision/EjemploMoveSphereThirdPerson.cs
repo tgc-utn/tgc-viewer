@@ -319,6 +319,7 @@ namespace TGC.Examples.Collision
             escenario.DisposeAll();
             personaje.Dispose();
             skyBox.Dispose();
+            directionArrow.Dispose();
         }
     }
 }

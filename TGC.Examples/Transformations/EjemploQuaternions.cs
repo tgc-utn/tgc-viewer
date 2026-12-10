@@ -37,6 +37,11 @@ namespace TGC.Examples.Transformations
 
             eulerMesh = scene.Meshes[0];
             quaternionMesh = scene.Meshes[0].clone("quat");
+            //El ejemplo usa solo la primera malla de la escena: las demas se liberan
+            for (var i = 1; i < scene.Meshes.Count; i++)
+            {
+                scene.Meshes[i].Dispose();
+            }
 
             baseEulerTranslation = TGCMatrix.Translation(new TGCVector3(-10.0f, 0.0f, 0.0f));
             baseQuaternionTranslation = TGCMatrix.Translation(new TGCVector3(10.0f, 0.0f, 0.0f));

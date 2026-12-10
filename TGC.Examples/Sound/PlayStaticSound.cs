@@ -118,6 +118,8 @@ namespace TGC.Examples.Sound
         public override void Dispose()
         {
             sound.Dispose();
+            currentSoundText.Dispose();
+            instruccionesText.Dispose();
         }
     }
 }

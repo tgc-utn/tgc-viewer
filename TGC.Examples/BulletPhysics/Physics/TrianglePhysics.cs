@@ -345,6 +345,8 @@ namespace TGC.Examples.BulletPhysics.Physics
             boxMesh.Dispose();
             boxMeshB.Dispose();
             plataforma.Dispose();
+            boxMeshPush.Dispose();
+            columnaMesh.Dispose();
             foreach (RigidBody peldanio in escalonesRigidBodies)
             {
                 escalon.Dispose();
