@@ -114,6 +114,8 @@ namespace TGC.Examples.ShadersExamples
             sphereMesh.Transform = TGCMatrix.Scaling(TGCVector3.One * 30f);
             sphereMesh.Effect = effect;
             sphereMesh.Technique = "PBR";
+            //ToMesh le pasa al mesh un clon de la textura: se libera antes de sacarla, si no queda en el pool
+            Array.ForEach(sphereMesh.DiffuseMaps, diffuseMap => diffuseMap.Dispose());
             sphereMesh.DiffuseMaps = new TGCTexture[0];
             sphereMesh.RenderType = TgcMesh.MeshRenderType.VERTEX_COLOR;
             sphere.Dispose();
