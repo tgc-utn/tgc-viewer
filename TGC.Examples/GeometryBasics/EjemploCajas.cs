@@ -151,6 +151,7 @@ namespace TGC.Examples.GeometryBasics
         public override void Dispose()
         {
             box.Dispose();
+            debugBox.Dispose();
         }
     }
 }

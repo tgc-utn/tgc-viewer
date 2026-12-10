@@ -43,6 +43,7 @@ namespace TGC.Examples.Lights
         private Effect effect;
         private TGCBox lightMesh;
         private List<TgcMeshBumpMapping> meshes;
+        private TGCTexture normalMap;
 
         public EjemploEnvironmentMap(string mediaDir, string shadersDir, TgcUserVars userVars, Panel modifiersPanel)
             : base(mediaDir, shadersDir, userVars, modifiersPanel)
@@ -59,7 +60,7 @@ namespace TGC.Examples.Lights
 
             //Crear 3 paredes y un piso con textura comun y textura de normalMap
             var diffuseMap = TGCTexture.CreateTexture(MediaDir + "Texturas//BM_DiffuseMap_pared.jpg");
-            var normalMap = TGCTexture.CreateTexture(MediaDir + "Texturas//BM_NormalMap.jpg");
+            normalMap = TGCTexture.CreateTexture(MediaDir + "Texturas//BM_NormalMap.jpg");
             TGCTexture[] normalMapArray = { normalMap };
 
             var paredSur = TGCBox.fromExtremes(new TGCVector3(-200, 0, -210), new TGCVector3(200, 100, -200), diffuseMap);
@@ -183,6 +184,8 @@ namespace TGC.Examples.Lights
             }
             cubeMap.Dispose();
             lightMesh.Dispose();
+            //Los TgcMeshBumpMapping comparten el normal map y no lo liberan
+            normalMap.Dispose();
         }
     }
 }

@@ -102,6 +102,7 @@ namespace TGC.Examples.Optimization.GrillaRegular
             {
                 mesh.Dispose();
             }
+            grilla.Dispose();
         }
     }
 }

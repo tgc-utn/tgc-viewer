@@ -103,6 +103,7 @@ namespace TGC.Examples.Multiplayer
         {
             //Cerrar todas las conexiones
             base.Dispose();
+            text.Dispose();
         }
     }
 }

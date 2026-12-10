@@ -103,6 +103,7 @@ namespace TGC.Examples.Optimization.Quadtree
             {
                 mesh.Dispose();
             }
+            quadtree.Dispose();
         }
     }
 }
