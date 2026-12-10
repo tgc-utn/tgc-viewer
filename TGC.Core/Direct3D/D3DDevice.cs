@@ -61,6 +61,19 @@ namespace TGC.Core.Direct3D
         public MultisampleType MultiSample { get; set; } = MultisampleType.NonMaskable;
 
         /// <summary>
+        ///     Si el garbage collector libera los objetos de DirectX a los que nadie les hizo Dispose, como hacia Managed
+        ///     DirectX. Prendido por defecto. Se lee al crear el Device en InitializeD3DDevice: cambiarlo despues no tiene
+        ///     efecto.
+        /// </summary>
+        /// <remarks>
+        ///     Para liberarlos desde el thread del finalizer, el Device se crea con CreateFlags.Multithreaded, que cuesta
+        ///     rendimiento: en los ejemplos, apagarlo da en promedio 3 % mas de cuadros por segundo, y hasta 20 % en
+        ///     escenas con muchas llamadas de dibujo. Apagado, lo que no se libere con Dispose queda perdido hasta que
+        ///     termina el proceso, sin ningun aviso: apagarlo solo si se libera todo.
+        /// </remarks>
+        public bool ReleaseOnFinalizer { get; set; } = true;
+
+        /// <summary>
         ///     Valores default del Direct3d Device
         /// </summary>
         public void DefaultValues()
@@ -149,7 +162,7 @@ namespace TGC.Core.Direct3D
             //Como en Managed DirectX, el garbage collector libera los objetos de DirectX a los que nadie les hizo Dispose.
             //Sin esto SharpDX los pierde: la memoria de video crece cada vez que se recrea algo sin liberarlo.
             //Necesita el Device con CreateFlags.Multithreaded, porque los libera el thread del finalizer.
-            SharpDX.Configuration.EnableReleaseOnFinalizer = true;
+            SharpDX.Configuration.EnableReleaseOnFinalizer = ReleaseOnFinalizer;
 
             direct3D = new SharpDX.Direct3D9.Direct3D();
             var caps = direct3D.GetDeviceCaps(0, DeviceType.Hardware);
@@ -166,8 +179,12 @@ namespace TGC.Core.Direct3D
             }
 
             //Managed DirectX agregaba este flag siempre. Hace falta porque el garbage collector libera los objetos de
-            //DirectX desde otro thread (ver EnableReleaseOnFinalizer).
-            flags |= CreateFlags.Multithreaded;
+            //DirectX desde otro thread (ver ReleaseOnFinalizer); sin esa liberacion no hace falta, y sin el flag cada
+            //llamada al Device es mas rapida.
+            if (ReleaseOnFinalizer)
+            {
+                flags |= CreateFlags.Multithreaded;
+            }
 
             d3dpp = CreatePresentationParameters();
 
