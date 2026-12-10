@@ -322,6 +322,20 @@ namespace TGC.Viewer.UI
             Wireframe();
         }
 
+        private void screenshotToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            using (var dialog = new SaveFileDialog())
+            {
+                dialog.Filter = "PNG|*.png|JPG|*.jpg|BMP|*.bmp";
+                dialog.FileName = "captura.png";
+                if (dialog.ShowDialog(this) == DialogResult.OK)
+                {
+                    //El back buffer todavia tiene el ultimo cuadro: mientras el dialogo esta abierto no se dibuja.
+                    Model.SaveScreenshot(dialog.FileName);
+                }
+            }
+        }
+
         private void salirToolStripMenuItem_Click(object sender, EventArgs e)
         {
             Close();
