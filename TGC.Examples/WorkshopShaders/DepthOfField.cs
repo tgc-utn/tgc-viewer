@@ -153,6 +153,10 @@ namespace TGC.Examples.WorkshopShaders
             RenderAxis();
             RenderFPS();
             D3DDevice.Instance.Device.Present();
+
+            //GetRenderTarget y DepthStencilSurface suman una referencia: se liberan las que se pidieron arriba
+            pOldRT.Dispose();
+            pOldDS.Dispose();
         }
 
         public void renderScene(string technique)

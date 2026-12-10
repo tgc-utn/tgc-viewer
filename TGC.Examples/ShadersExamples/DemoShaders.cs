@@ -471,9 +471,12 @@ namespace TGC.Examples.ShadersExamples
                 D3DDevice.Instance.Device.EndScene();
                 //string fname = string.Format("face{0:D}.bmp", nFace);
                 //Surface.ToFile(pFace, fname, ImageFileFormat.Bmp);
+                pFace.Dispose();
             }
             // restuaro el render target
             D3DDevice.Instance.Device.SetRenderTarget(0, pOldRT);
+            //GetRenderTarget y GetCubeMapSurface suman una referencia: se liberan las que se pidieron
+            pOldRT.Dispose();
             //BaseTexture.ToFile(g_pCubeMap, "test.bmp", ImageFileFormat.Bmp);
 
             //Genero el shadow map
@@ -691,9 +694,11 @@ namespace TGC.Examples.ShadersExamples
                 //Surface.ToFile(pFace, fname, ImageFileFormat.Bmp);
 
                 D3DDevice.Instance.Device.EndScene();
+                pFace.Dispose();
             }
             // restuaro el render target
             D3DDevice.Instance.Device.SetRenderTarget(0, pOldRT);
+            pOldRT.Dispose();
         }
 
         public void RenderShadowMap()
@@ -740,6 +745,10 @@ namespace TGC.Examples.ShadersExamples
             // restuaro el render target y el stencil
             D3DDevice.Instance.Device.DepthStencilSurface = pOldDS;
             D3DDevice.Instance.Device.SetRenderTarget(0, pOldRT);
+            //GetRenderTarget, DepthStencilSurface y GetSurfaceLevel suman una referencia: se liberan las que se pidieron arriba
+            pOldRT.Dispose();
+            pOldDS.Dispose();
+            pShadowSurf.Dispose();
 
             effect.SetTexture("g_txShadow", g_pShadowMap);
         }
@@ -826,6 +835,8 @@ namespace TGC.Examples.ShadersExamples
             g_pCubeMapAgua.Dispose();
             g_pShadowMap.Dispose();
             g_pDSShadow.Dispose();
+            skyBox.Dispose();
+            arrow.Dispose();
         }
     }
 }

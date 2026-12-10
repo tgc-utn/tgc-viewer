@@ -182,6 +182,7 @@ namespace TGC.Examples.ShadersExamples
 
             //2-da pasada: aplico el erotion filter
             // rendertarget_A--->rendertarget_B
+            pSurf.Dispose();
             pSurf = g_pRenderTarget_B.GetSurfaceLevel(0);
             d3dDevice.SetRenderTarget(0, pSurf);
             d3dDevice.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
@@ -192,6 +193,7 @@ namespace TGC.Examples.ShadersExamples
 
             //3-da pasada: aplico el filtro sobel
             // rendertarget_B->rendertarget_C
+            pSurf.Dispose();
             pSurf = g_pRenderTarget_C.GetSurfaceLevel(0);
             d3dDevice.SetRenderTarget(0, pSurf);
             d3dDevice.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
@@ -202,6 +204,7 @@ namespace TGC.Examples.ShadersExamples
 
             //4-da pasada: gaussian blur
             // rendertarget_C->rendertarget
+            pSurf.Dispose();
             pSurf = g_pRenderTarget.GetSurfaceLevel(0);
             d3dDevice.SetRenderTarget(0, pSurf);
             d3dDevice.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
@@ -214,6 +217,9 @@ namespace TGC.Examples.ShadersExamples
 
             // restuaro el render target
             d3dDevice.SetRenderTarget(0, pOldRT);
+            //GetRenderTarget y GetSurfaceLevel suman una referencia: se liberan las que se pidieron arriba
+            pOldRT.Dispose();
+            pSurf.Dispose();
             d3dDevice.BeginScene();
             effect.Technique = "motionDetect";
             effect.SetTexture("base_Tex", g_pVideoFrame);
@@ -245,6 +251,12 @@ namespace TGC.Examples.ShadersExamples
             if (g_pVideoFrame != null)
                 g_pVideoFrame.Dispose();
             effect.Dispose();
+            g_pVB.Dispose();
+            g_pRenderTarget.Dispose();
+            g_pRenderTarget_ant.Dispose();
+            g_pRenderTarget_A.Dispose();
+            g_pRenderTarget_B.Dispose();
+            g_pRenderTarget_C.Dispose();
         }
     }
 }

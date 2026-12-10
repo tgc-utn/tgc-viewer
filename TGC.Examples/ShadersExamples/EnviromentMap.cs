@@ -319,9 +319,12 @@ namespace TGC.Examples.ShadersExamples
                 D3DDevice.Instance.Device.EndScene();
                 //string fname = string.Format("face{0:D}.bmp", nFace);
                 //Surface.ToFile(pFace, fname, ImageFileFormat.Bmp);
+                pFace.Dispose();
             }
             // restuaro el render target
             D3DDevice.Instance.Device.SetRenderTarget(0, pOldRT);
+            //GetRenderTarget y GetCubeMapSurface suman una referencia: se liberan las que se pidieron
+            pOldRT.Dispose();
             //BaseTexture.ToFile(g_pCubeMap, "test.bmp", ImageFileFormat.Bmp);
 
             // Restauro el estado de las transformaciones
@@ -479,6 +482,8 @@ namespace TGC.Examples.ShadersExamples
             scene2.DisposeAll();
             scene3.DisposeAll();
             sceneX.DisposeAll();
+            skyBox.Dispose();
+            terrain.Dispose();
         }
     }
 }
