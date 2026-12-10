@@ -90,7 +90,7 @@ namespace TGC.Core.SceneLoader
         }
 
         /// <summary>
-        ///     Libera los recursos de todas las mallas
+        ///     Libera los recursos de todas las mallas y de los portales, si tiene
         /// </summary>
         public void DisposeAll()
         {
@@ -98,6 +98,8 @@ namespace TGC.Core.SceneLoader
             {
                 mesh.Dispose();
             }
+
+            PortalRendering?.dispose();
         }
 
         /// <summary>
