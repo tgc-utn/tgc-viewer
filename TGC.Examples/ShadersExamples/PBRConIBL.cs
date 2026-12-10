@@ -85,6 +85,14 @@ namespace TGC.Examples.ShadersExamples
 
                 mesh.Render();
             }
+
+            public void Dispose()
+            {
+                albedo.Dispose();
+                metallic.Dispose();
+                normal.Dispose();
+                roughness.Dispose();
+            }
         }
 
         private struct PBRMesh
@@ -184,6 +192,8 @@ namespace TGC.Examples.ShadersExamples
 
                 device.SetRenderTarget(0, oldRenderTarget);
                 device.DepthStencilSurface = oldDepth;
+                oldRenderTarget.Dispose();
+                oldDepth.Dispose();
 
                 firstTime = false;
             }
@@ -211,7 +221,10 @@ namespace TGC.Examples.ShadersExamples
 
         private void RenderBDRFLut(Device device)
         {
-            D3DDevice.Instance.Device.SetRenderTarget(0, bdrfLUT.GetSurfaceLevel(0));
+            using (var surface = bdrfLUT.GetSurfaceLevel(0))
+            {
+                D3DDevice.Instance.Device.SetRenderTarget(0, surface);
+            }
 
             D3DDevice.Instance.Device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
             device.BeginScene();
@@ -298,6 +311,8 @@ namespace TGC.Examples.ShadersExamples
 
             if (save)
                 Surface.ToFile(cubeMapFace, ShadersDir + "prefilter_" + lod + "_" + face.ToString() + ".bmp", ImageFileFormat.Bmp);
+
+            cubeMapFace.Dispose();
         }
 
         private void RenderToIrradianceCubeMapFace(CubeMapFace face)
@@ -320,6 +335,8 @@ namespace TGC.Examples.ShadersExamples
             {
                 Surface.ToFile(cubeMapFace, ShadersDir + "irradiancemap_" + face.ToString() + ".bmp", ImageFileFormat.Bmp);
             }
+
+            cubeMapFace.Dispose();
         }
 
         private void RenderToCubeMapFace(CubeMapFace face, TGCVector3 position)
@@ -341,6 +358,8 @@ namespace TGC.Examples.ShadersExamples
 
             if (save)
                 Surface.ToFile(cubeMapFace, ShadersDir + "cubemap_" + face.ToString() + ".bmp", ImageFileFormat.Bmp);
+
+            cubeMapFace.Dispose();
         }
 
         private Color ColorFromCubeMapFace(CubeMapFace face)
@@ -411,6 +430,7 @@ namespace TGC.Examples.ShadersExamples
             irradianceMap.Dispose();
             prefilterMap.Dispose();
             depthStencils.ForEach(depthStencil => depthStencil.Dispose());
+            pbrTexturedMeshes.ForEach(mesh => mesh.Dispose());
             bdrfLUT.Dispose();
             lightBoxes.ForEach(lightBox => lightBox.Dispose());
             unitCube.Dispose();
@@ -445,6 +465,8 @@ namespace TGC.Examples.ShadersExamples
             pbrMesh = sphere.ToMesh("sphere");
             pbrMesh.Effect = effect;
             pbrMesh.Technique = "PBRIBL";
+            //ToMesh le pasa al mesh un clon de la textura: se libera antes de sacarla, si no queda en el pool
+            Array.ForEach(pbrMesh.DiffuseMaps, diffuseMap => diffuseMap.Dispose());
             pbrMesh.DiffuseMaps = new TGCTexture[0];
             pbrMesh.RenderType = TgcMesh.MeshRenderType.VERTEX_COLOR;
             sphere.Dispose();
@@ -542,6 +564,7 @@ namespace TGC.Examples.ShadersExamples
             unitCube = box.ToMesh("cube");
             unitCube.Transform = TGCMatrix.Scaling(1f, 1f, 1f);
             unitCube.Effect = effect;
+            Array.ForEach(unitCube.DiffuseMaps, diffuseMap => diffuseMap.Dispose());
             unitCube.DiffuseMaps = new TGCTexture[0];
             unitCube.RenderType = TgcMesh.MeshRenderType.VERTEX_COLOR;
             box.Dispose();
