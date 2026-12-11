@@ -161,6 +161,7 @@
     <Compile Include="Lights\BilateralFiltering.cs" />
     <Compile Include="Lights\EjemploBumpMapping.cs" />
     <Compile Include="Lights\EjemploEnvironmentMap.cs" />
+    <Compile Include="Lights\EjemploHDR.cs" />
     <Compile Include="Lights\EjemploIntegrador.cs" />
     <Compile Include="Lights\EjemploIntegrador2.cs" />
     <Compile Include="Lights\EjemploMultiDiffuseLights.cs" />
