@@ -140,6 +140,7 @@ namespace TGC.Examples.Lights
             //Actualizar posicion de la luz
             var lightPos = lightPosModifier.Value;
             lightMesh.Position = lightPos;
+            lightMesh.Transform = TGCMatrix.Translation(lightPos);
             var eyePosition = Camera.Position;
 
             //Renderizar meshes
