@@ -516,6 +516,7 @@
     <Content Include="Shaders\WorkshopShaders\MotionBlur.fx" />
     <Content Include="Shaders\WorkshopShaders\OutRun.fx" />
     <Content Include="Shaders\WorkshopShaders\Parallax.fx" />
+    <Content Include="Shaders\WorkshopShaders\PlanarShadows.fx" />
     <Content Include="Shaders\WorkshopShaders\PhongShading.fx" />
     <Content Include="Shaders\WorkshopShaders\ShadowMap.fx" />
     <Content Include="Shaders\WorkshopShaders\ToonShading.fx" />
