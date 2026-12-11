@@ -332,7 +332,9 @@ float VanDerCorpus(int n, int base)
 	float denom = 1.0;
 	float result = 0.0;
 
-	for (int i = 0; i < 32; ++i)
+	//[fastopt] pide al compilador que no gaste tiempo optimizando el bucle. Este for queda adentro de los for de
+	//128 muestras (PSCubePrefilter e IntegrateBRDF), y sin [fastopt] compilar el efecto tarda unos 20 segundos.
+	[fastopt] for (int i = 0; i < 32; ++i)
 	{
 		if (n > 0)
 		{
@@ -387,7 +389,8 @@ float4 PSCubePrefilter(CubeVertexShaderOutput input) : COLOR0
 	float3 prefilteredColor = float3(0, 0, 0);
 	float totalWeight = 0.0;
 
-	for (int i = 0; i < SAMPLE_COUNT; ++i)
+	//[fastopt]: ver VanDerCorpus.
+	[fastopt] for (int i = 0; i < SAMPLE_COUNT; ++i)
 	{
 		// generates a sample vector that's biased towards the preferred alignment direction (importance sampling).
 		float2 Xi = Hammersley(i, SAMPLE_COUNT);
@@ -455,7 +458,8 @@ float2 IntegrateBRDF(float NdotV, float roughness)
 	float3 N = float3(0.0, 0.0, 1.0);
 
 	const int SAMPLE_COUNT = 128;
-	for (int i = 0; i < SAMPLE_COUNT; ++i)
+	//[fastopt]: ver VanDerCorpus.
+	[fastopt] for (int i = 0; i < SAMPLE_COUNT; ++i)
 	{
 		// generates a sample vector that's biased towards the
 		// preferred alignment direction (importance sampling).
