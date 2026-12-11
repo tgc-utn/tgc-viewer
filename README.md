@@ -13,7 +13,7 @@ Es un framework de renderizado 3D académico utilizado para realizar los trabajo
 
 ## Características
 * [.NET Framework](https://www.microsoft.com/net)
-* [SharpDX](https://github.com/sharpdx/SharpDX) (Direct3D 9, DirectInput y DirectSound)
+* [SharpDX](https://github.com/sharpdx/SharpDX) 4.2.0 (Direct3D 9 con D3DX, DirectInput, XAudio2 con X3DAudio y Mathematics)
 * [BulletSharp](https://andrestraks.github.io/BulletSharp/)
 * [Detección de colisiones](https://en.wikipedia.org/wiki/Collision_detection)
 * [Skeletal animation](https://en.wikipedia.org/wiki/Skeletal_animation)
