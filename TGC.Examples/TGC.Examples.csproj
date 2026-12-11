@@ -159,6 +159,7 @@
     <Compile Include="GeometryBasics\EjemploSphere.cs" />
     <Compile Include="GeometryBasics\EjemploTriangulos.cs" />
     <Compile Include="Lights\BilateralFiltering.cs" />
+    <Compile Include="Lights\EjemploBumpMapping.cs" />
     <Compile Include="Lights\EjemploEnvironmentMap.cs" />
     <Compile Include="Lights\EjemploIntegrador.cs" />
     <Compile Include="Lights\EjemploIntegrador2.cs" />
