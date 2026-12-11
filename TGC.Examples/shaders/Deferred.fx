@@ -122,7 +122,9 @@ float4 PSDefault(DefaultVertexShaderOutput input) : COLOR0
     float3 accumulatedDiffuse = float3(0, 0, 0);
     float3 accumulatedSpecular = float3(0, 0, 0);
     
-    for (int index = 0; index < 50; index++)
+    //[unroll] repite el cuerpo 50 veces en lugar de hacer un bucle: un pixel shader no puede leer lights[index] con un
+    //index que cambia en cada vuelta, y sin desenrollar el compilador compara contra las 50 luces en cada vuelta.
+    [unroll] for (int index = 0; index < 50; index++)
     {
         float3 lightVector = lights[index].Position - input.WorldPosition;
         float3 lightDirection = normalize(lightVector);
@@ -131,16 +133,19 @@ float4 PSDefault(DefaultVertexShaderOutput input) : COLOR0
         
 	    //Componente Diffuse: N dot L
         float3 NdotL = dot(input.WorldNormal, lightDirection);
-        float3 diffuseLight = KDiffuse * lightColor * max(0.0, NdotL);
+        float3 diffuseLight = KDiffuse * max(0.0, NdotL);
 
 	    //Componente Specular: (N dot H)^shininess
         float3 NdotH = dot(input.WorldNormal, halfVector);
-        float3 specularLight = ((NdotL <= 0.0) ? 0.0 : KSpecular) * lightColor * pow(max(0.0, NdotH), shininess);
+        float3 specularLight = ((NdotL <= 0.0) ? 0.0 : KSpecular) * pow(max(0.0, NdotH), shininess);
         
         float scaled = 20.0 / length(lightVector);
         
-        accumulatedDiffuse += scaled * (lightColor * KAmbient + diffuseLight);
-        accumulatedSpecular += scaled * specularLight;
+        //El color de la luz por cuanto llega (scaled) y cuanto se refleja. lightColor no se multiplica antes por una constante
+        //(KDiffuse, KSpecular, KAmbient): el compilador precalcularia ese producto para las 50 luces y no entraria en los
+        //registros del pixel shader.
+        accumulatedDiffuse += lightColor * (scaled * (KAmbient + diffuseLight));
+        accumulatedSpecular += lightColor * (scaled * specularLight);
     }
     return float4(accumulatedDiffuse, 1) * texelColor + float4(accumulatedSpecular, 1);
 }
@@ -222,7 +227,9 @@ float4 PSIntegrate(FullScreenQuadVertexShaderOutput input) : COLOR0
     float3 accumulatedDiffuse = float3(0, 0, 0);
     float3 accumulatedSpecular = float3(0, 0, 0);
     
-    for (int index = 0; index < 50; index++)
+    //[unroll] repite el cuerpo 50 veces en lugar de hacer un bucle: un pixel shader no puede leer lights[index] con un
+    //index que cambia en cada vuelta, y sin desenrollar el compilador compara contra las 50 luces en cada vuelta.
+    [unroll] for (int index = 0; index < 50; index++)
     {
         float3 lightVector = lights[index].Position - position;
         float3 lightDirection = normalize(lightVector);
@@ -231,16 +238,19 @@ float4 PSIntegrate(FullScreenQuadVertexShaderOutput input) : COLOR0
         
 	    //Componente Diffuse: N dot L
         float3 NdotL = dot(normal, lightDirection);
-        float3 diffuseLight = KDiffuse * lightColor * max(0.0, NdotL);
+        float3 diffuseLight = KDiffuse * max(0.0, NdotL);
 
 	    //Componente Specular: (N dot H)^shininess
         float3 NdotH = dot(normal, halfVector);
-        float3 specularLight = ((NdotL <= 0.0) ? 0.0 : KSpecular) * lightColor * pow(max(0.0, NdotH), shininess);
+        float3 specularLight = ((NdotL <= 0.0) ? 0.0 : KSpecular) * pow(max(0.0, NdotH), shininess);
         
         float scaled = 20.0 / length(lightVector);
         
-        accumulatedDiffuse += scaled * (lightColor * KAmbient + diffuseLight);
-        accumulatedSpecular += scaled * specularLight;
+        //El color de la luz por cuanto llega (scaled) y cuanto se refleja. lightColor no se multiplica antes por una constante
+        //(KDiffuse, KSpecular, KAmbient): el compilador precalcularia ese producto para las 50 luces y no entraria en los
+        //registros del pixel shader.
+        accumulatedDiffuse += lightColor * (scaled * (KAmbient + diffuseLight));
+        accumulatedSpecular += lightColor * (scaled * specularLight);
     }
     return float4(accumulatedDiffuse, 1) * baseColor + float4(accumulatedSpecular, 1);
 }
