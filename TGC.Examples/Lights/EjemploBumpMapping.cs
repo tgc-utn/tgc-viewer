@@ -206,9 +206,18 @@ namespace TGC.Examples.Lights
             var showBinormals = showBinormalsModifier.Value;
             for (var i = 0; i < normals.Count; i++)
             {
-                if (showNormals) normals[i].Render();
-                if (showTangents) tangents[i].Render();
-                if (showBinormals) binormals[i].Render();
+                if (showNormals)
+                {
+                    normals[i].Render();
+                }
+                if (showTangents)
+                {
+                    tangents[i].Render();
+                }
+                if (showBinormals)
+                {
+                    binormals[i].Render();
+                }
             }
 
             PostRender();
