@@ -73,6 +73,16 @@ namespace TGC.Viewer.Properties {
         /// <summary>
         ///   Busca un recurso adaptado de tipo System.Drawing.Bitmap.
         /// </summary>
+        public static System.Drawing.Bitmap applets_screenshooter {
+            get {
+                object obj = ResourceManager.GetObject("applets_screenshooter", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Busca un recurso adaptado de tipo System.Drawing.Bitmap.
+        /// </summary>
         public static System.Drawing.Bitmap appointment_soon {
             get {
                 object obj = ResourceManager.GetObject("appointment_soon", resourceCulture);
