@@ -12,6 +12,14 @@ using TGC.Examples.UserControls;
 
 namespace TGC.Examples.WorkshopShaders
 {
+    /// <summary>
+    ///     Ejemplo GuiTest:
+    ///     Unidades Involucradas:
+    ///     # Unidad 2 - Conceptos Avanzados de 2D - Animacion, Sprites, Primitivas
+    ///     Muestra como armar una interfaz grafica dentro del juego, con menues, listas, cuadros de dialogo y una
+    ///     barra de progreso.
+    ///     Autor: Mariano Banquiero
+    /// </summary>
     public class GuiTest : TGCExampleViewer
     {
         private Effect effect;

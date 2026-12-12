@@ -14,6 +14,16 @@ using TGC.Examples.UserControls.Modifier;
 
 namespace TGC.Examples.WorkshopShaders
 {
+    /// <summary>
+    ///     Ejemplo HDRLighting:
+    ///     Unidades Involucradas:
+    ///     # Unidad 4 - Texturas e Iluminacion - Iluminacion dinamica
+    ///     # Unidad 8 - Adaptadores de Video - Shaders
+    ///     Ejemplo avanzado. Ver primero ejemplo "Lights/EjemploHDR".
+    ///     Muestra como aplicar HDR con glow a un escenario de selva.
+    ///     Permite comparar distintos tipos de tone mapping y simula la adaptacion de la pupila a la luz.
+    ///     Autor: Mariano Banquiero
+    /// </summary>
     public class HDRLighting : TGCExampleViewer
     {
         private TGCBooleanModifier activarGlowModifier;

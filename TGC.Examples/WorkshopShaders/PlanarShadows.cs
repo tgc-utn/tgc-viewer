@@ -14,6 +14,15 @@ using TGC.Examples.UserControls.Modifier;
 
 namespace TGC.Examples.WorkshopShaders
 {
+    /// <summary>
+    ///     Ejemplo PlanarShadows:
+    ///     Unidades Involucradas:
+    ///     # Unidad 8 - Adaptadores de Video - Shaders
+    ///     Ejemplo avanzado. Ver primero ejemplo "Shaders/WorkshopShaders/BasicShader".
+    ///     Muestra como generar sombras proyectando un mesh sobre un plano.
+    ///     La sombra del avion se dibuja aplastada sobre el piso, segun la posicion de la luz.
+    ///     Autor: Mariano Banquiero
+    /// </summary>
     public class PlanarShadows : TGCExampleViewer
     {
         private TGCVertex3fModifier lightLookFromModifier;

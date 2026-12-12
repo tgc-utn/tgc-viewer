@@ -216,6 +216,15 @@ namespace TGC.Examples.WorkshopShaders
         }
     }
 
+    /// <summary>
+    ///     Ejemplo POMTerrainSample:
+    ///     Unidades Involucradas:
+    ///     # Unidad 7 - Tecnicas de Optimizacion - Heightmap
+    ///     # Unidad 8 - Adaptadores de Video - Shaders
+    ///     Ejemplo avanzado. Ver primero ejemplo "Shaders/WorkshopShaders/ParallaxOcclusion".
+    ///     Muestra como aplicar Parallax Occlusion a un terreno generado a partir de un heightmap.
+    ///     Autor: Mariano Banquiero
+    /// </summary>
     public class POMTerrainSample : TGCExampleViewer
     {
         private TGCVertex3fModifier lightDirModifier;

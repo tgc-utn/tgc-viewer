@@ -16,6 +16,17 @@ using TGC.Examples.UserControls.Modifier;
 
 namespace TGC.Examples.WorkshopShaders
 {
+    /// <summary>
+    ///     Ejemplo ComboRata:
+    ///     Unidades Involucradas:
+    ///     # Unidad 5 - Animacion - Skeletal Animation
+    ///     # Unidad 6 - Deteccion de Colisiones - BoundingBox
+    ///     # Unidad 8 - Adaptadores de Video - Shaders
+    ///     Ejemplo avanzado. Ver primero ejemplo "Shaders/WorkshopShaders/ParallaxOcclusion".
+    ///     Muestra un personaje que recorre un escenario con enemigos, con Parallax Occlusion en las paredes.
+    ///     Tiene un HUD con un radar de proximidad de los enemigos.
+    ///     Autor: Mariano Banquiero
+    /// </summary>
     public class ComboRata : TGCExampleViewer
     {
         private TGCVertex3fModifier lightDirModifier;
