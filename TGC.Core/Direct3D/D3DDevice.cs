@@ -43,6 +43,20 @@ namespace TGC.Core.Direct3D
         public int Height { get; set; }
 
         /// <summary>
+        ///     Si es true, el Present espera al refresco del monitor (sincronizacion vertical): evita el tearing y limita
+        ///     los cuadros por segundo a los Hz del monitor. Por defecto es false (PresentInterval.Immediate).
+        ///     Se tiene que setear antes de InitializeD3DDevice.
+        /// </summary>
+        public bool VSync { get; set; } = false;
+
+        /// <summary>
+        ///     Antialiasing (multisampling) del back buffer. Por defecto es NonMaskable; si la placa no lo soporta se usa
+        ///     None. Con None no hay antialiasing (por ejemplo, si todo el 3D se dibuja en un render target propio).
+        ///     Se tiene que setear antes de InitializeD3DDevice.
+        /// </summary>
+        public MultiSampleType MultiSample { get; set; } = MultiSampleType.NonMaskable;
+
+        /// <summary>
         ///     Valores default del Direct3d Device
         /// </summary>
         public void DefaultValues()
@@ -156,13 +170,13 @@ namespace TGC.Core.Direct3D
             d3dpp.Windowed = true;
             d3dpp.EnableAutoDepthStencil = true;
             d3dpp.AutoDepthStencilFormat = DepthFormat.D24S8;
-            d3dpp.PresentationInterval = PresentInterval.Immediate;
+            d3dpp.PresentationInterval = VSync ? PresentInterval.One : PresentInterval.Immediate;
 
             //Antialiasing
-            if (Manager.CheckDeviceMultiSampleType(Manager.Adapters.Default.Adapter, DeviceType.Hardware,
-                    Manager.Adapters.Default.CurrentDisplayMode.Format, true, MultiSampleType.NonMaskable))
+            if (MultiSample != MultiSampleType.None && Manager.CheckDeviceMultiSampleType(Manager.Adapters.Default.Adapter,
+                    DeviceType.Hardware, Manager.Adapters.Default.CurrentDisplayMode.Format, true, MultiSample))
             {
-                d3dpp.MultiSample = MultiSampleType.NonMaskable;
+                d3dpp.MultiSample = MultiSample;
                 d3dpp.MultiSampleQuality = 0;
             }
             else
