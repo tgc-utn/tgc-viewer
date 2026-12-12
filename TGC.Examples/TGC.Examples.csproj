@@ -162,7 +162,9 @@
     <Compile Include="GeometryBasics\EjemploSphere.cs" />
     <Compile Include="GeometryBasics\EjemploTriangulos.cs" />
     <Compile Include="Lights\BilateralFiltering.cs" />
+    <Compile Include="Lights\EjemploBumpMapping.cs" />
     <Compile Include="Lights\EjemploEnvironmentMap.cs" />
+    <Compile Include="Lights\EjemploHDR.cs" />
     <Compile Include="Lights\EjemploIntegrador.cs" />
     <Compile Include="Lights\EjemploIntegrador2.cs" />
     <Compile Include="Lights\EjemploMultiDiffuseLights.cs" />
@@ -365,6 +367,9 @@
     <Compile Include="WorkshopShaders\ComboRata.cs" />
     <Compile Include="WorkshopShaders\DepthOfField.cs" />
     <Compile Include="WorkshopShaders\Distorsiones.cs" />
+    <Compile Include="WorkshopShaders\GPUAttack.cs" />
+    <Compile Include="WorkshopShaders\GPUAttack6.cs" />
+    <Compile Include="WorkshopShaders\GPUCompute.cs" />
     <Compile Include="WorkshopShaders\GUI.cs" />
     <Compile Include="WorkshopShaders\GUIItem.cs" />
     <Compile Include="WorkshopShaders\GUITest.cs" />
@@ -519,6 +524,7 @@
     <Content Include="Shaders\WorkshopShaders\MotionBlur.fx" />
     <Content Include="Shaders\WorkshopShaders\OutRun.fx" />
     <Content Include="Shaders\WorkshopShaders\Parallax.fx" />
+    <Content Include="Shaders\WorkshopShaders\PlanarShadows.fx" />
     <Content Include="Shaders\WorkshopShaders\PhongShading.fx" />
     <Content Include="Shaders\WorkshopShaders\ShadowMap.fx" />
     <Content Include="Shaders\WorkshopShaders\ToonShading.fx" />
