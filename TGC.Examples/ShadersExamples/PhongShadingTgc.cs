@@ -52,7 +52,9 @@ namespace TGC.Examples.ShadersExamples
             mesh = scene.Meshes[0];
 
             //Crear caja para indicar ubicacion de la luz
-            lightMesh = TGCBox.fromSize(new TGCVector3(20, 20, 20), Color.Yellow).ToMesh("Box");
+            var lightBox = TGCBox.fromSize(new TGCVector3(20, 20, 20), Color.Yellow);
+            lightMesh = lightBox.ToMesh("Box");
+            lightBox.Dispose();
 
             //Modifiers de la luz
             lightEnableModifier = AddBoolean("lightEnable", "lightEnable", true);

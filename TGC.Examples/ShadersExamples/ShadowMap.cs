@@ -212,6 +212,10 @@ namespace TGC.Examples.ShadersExamples
             // restuaro el render target y el stencil
             D3DDevice.Instance.Device.DepthStencilSurface = pOldDS;
             D3DDevice.Instance.Device.SetRenderTarget(0, pOldRT);
+            //GetRenderTarget, DepthStencilSurface y GetSurfaceLevel suman una referencia: se liberan las que se pidieron arriba
+            pOldRT.Dispose();
+            pOldDS.Dispose();
+            pShadowSurf.Dispose();
         }
 
         public void RenderScene(bool shadow)
@@ -286,6 +290,7 @@ namespace TGC.Examples.ShadersExamples
             scene2.DisposeAll();
             g_pShadowMap.Dispose();
             g_pDSShadow.Dispose();
+            arrow.Dispose();
         }
     }
 }

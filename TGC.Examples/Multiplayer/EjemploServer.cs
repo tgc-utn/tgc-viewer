@@ -122,6 +122,7 @@ namespace TGC.Examples.Multiplayer
 
             //El socket que escucha nunca esta conectado: Shutdown tiraria excepcion
             listener.Close();
+            text.Dispose();
         }
     }
 }

@@ -284,6 +284,8 @@ namespace TGC.Examples.Lights
             foreach (var meshData in meshesWithLight)
             {
                 meshData.mesh.Dispose();
+                //TgcMeshBumpMapping no libera sus normal maps
+                System.Array.ForEach(meshData.mesh.NormalMaps, normalMap => normalMap.Dispose());
             }
             foreach (var m in commonMeshes)
             {

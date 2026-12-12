@@ -170,6 +170,7 @@ namespace TGC.Examples.BulletPhysics
         {
             physicsExample.Dispose();
             vertexBuffer.Dispose();
+            terrainTexture.Dispose();
         }
     }
 }

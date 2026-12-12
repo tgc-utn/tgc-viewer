@@ -136,6 +136,8 @@ namespace TGC.Examples.Sound
         public override void Dispose()
         {
             mp3Player.CloseFile();
+            currentMusicText.Dispose();
+            instruccionesText.Dispose();
         }
     }
 }

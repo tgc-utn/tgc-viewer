@@ -91,5 +91,14 @@ namespace TGC.Examples.Engine2D.Spaceship.Core
             line.Width = width;
             line.Draw(TGCVector2.ToVector2Array(positionList), color);
         }
+
+        /// <summary>
+        ///     Releases the DirectX sprite and line.
+        /// </summary>
+        public void Dispose()
+        {
+            DxSprite.Dispose();
+            line.Dispose();
+        }
     }
 }

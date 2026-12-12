@@ -261,6 +261,8 @@ namespace TGC.Examples.Quake3Loader
             Meshes = null;
             foreach (var shader in Data.shaderXSurface)
             {
+                //Varias superficies comparten el shader: liberar dos veces no hace nada
+                shader?.DisposeTextures();
                 if (shader != null && shader.Fx != null)
                 {
                     shader.Fx.Dispose();

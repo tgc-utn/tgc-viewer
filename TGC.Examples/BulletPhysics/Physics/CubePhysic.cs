@@ -99,6 +99,8 @@ namespace TGC.Examples.BulletPhysics.Physics
             hummerBody.Gravity = new TGCVector3(0, -100, 0).ToBulletVector3();
             dynamicsWorld.AddRigidBody(hummerBody);
 
+            //La caja solo hacia falta para la posicion del cuerpo rigido
+            hummer.Dispose();
             //Se carga el modelo del Hummer
             hummer = loader.loadSceneFromFile(MediaDir + @"MeshCreator\\Meshes\\Vehiculos\\Hummer\\Hummer-TgcScene.xml").Meshes[0];
 

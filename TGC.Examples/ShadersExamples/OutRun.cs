@@ -290,6 +290,10 @@ namespace TGC.Examples.ShadersExamples
                 g_pRenderTarget2 = g_pRenderTarget;
                 g_pRenderTarget = aux;
             }
+
+            //GetRenderTarget y DepthStencilSurface suman una referencia: se liberan las que se pidieron arriba
+            pOldRT.Dispose();
+            pOldDS.Dispose();
         }
 
         public override void Dispose()
@@ -306,6 +310,7 @@ namespace TGC.Examples.ShadersExamples
             g_pRenderTarget4.Dispose();
             g_pRenderTarget5.Dispose();
             g_pDepthStencil.Dispose();
+            g_pDepthStencilOld.Dispose();
             g_pVBV3D.Dispose();
         }
 

@@ -172,6 +172,7 @@ namespace TGC.Examples.WorkshopShaders
             effect.Dispose();
             scene.DisposeAll();
             scene2.DisposeAll();
+            box.Dispose();
         }
     }
 }

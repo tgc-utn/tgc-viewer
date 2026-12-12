@@ -139,6 +139,20 @@ namespace TGC.Examples.Quake3Loader
         public Effect Fx { get; set; }
 
         #endregion Accesors
+
+        /// <summary>
+        ///     Libera las texturas que cargo cada etapa del shader.
+        /// </summary>
+        public void DisposeTextures()
+        {
+            foreach (var stage in Stages)
+            {
+                foreach (var texture in stage.Textures)
+                {
+                    texture.Dispose();
+                }
+            }
+        }
     }
 
     /// <summary>

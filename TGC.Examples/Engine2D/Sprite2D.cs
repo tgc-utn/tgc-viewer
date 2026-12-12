@@ -130,6 +130,7 @@ namespace TGC.Examples.Engine2D
             sprite.Dispose();
             animatedSprite.Dispose();
             box.Dispose();
+            drawer2D.Dispose();
         }
     }
 }
