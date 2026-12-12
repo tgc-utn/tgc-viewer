@@ -19,13 +19,6 @@
     <PackageReference Include="BulletSharp" Version="0.11.1" />
   </ItemGroup>
 
-  <!-- Ejemplos que el csproj anterior dejaba afuera porque no compilan con el TGC.Core actual -->
-  <ItemGroup>
-    <Compile Remove="WorkshopShaders\GPUAttack.cs" />
-    <Compile Remove="WorkshopShaders\GPUAttack6.cs" />
-    <Compile Remove="WorkshopShaders\GPUCompute.cs" />
-  </ItemGroup>
-
   <!-- Managed DirectX viene con el DirectX End-User Runtime porque no esta en NuGet -->
   <ItemGroup>
     <Reference Include="Microsoft.DirectX">

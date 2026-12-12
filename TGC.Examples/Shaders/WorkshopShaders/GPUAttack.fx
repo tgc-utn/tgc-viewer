@@ -37,10 +37,11 @@ float4 PSComputeHash(float2 pos : VPOS) : COLOR0
     int group_y = floor((float) pos.y / 32.0);
     int y = floor((float) pos.y % 32.0);
 
-    clave[0] = 'A' + group_x;
-    clave[1] = 'A' + group_y;
-    clave[2] = 'A' + x;
-    clave[3] = 'A' + y;
+    //Con (int) porque el compilador toma 'A' como uint y en ps_3_0 no deja sumarlo con algo que podria ser negativo
+    clave[0] = (int)'A' + group_x;
+    clave[1] = (int)'A' + group_y;
+    clave[2] = (int)'A' + x;
+    clave[3] = (int)'A' + y;
     Hash(clave, hash);
 
 	// compara con el hash buscado
@@ -93,12 +94,12 @@ float4 PSComputeHash6(float2 pos : VPOS) : COLOR0
     int group_y = floor((float) pos.y / 32.0);
     int y = floor((float) pos.y % 32.0);
 
-    clave[0] = 'A' + prefix_x;
-    clave[1] = 'A' + prefix_y;
-    clave[2] = 'A' + group_x;
-    clave[3] = 'A' + group_y;
-    clave[4] = 'A' + x;
-    clave[5] = 'A' + y;
+    clave[0] = (int)'A' + prefix_x;
+    clave[1] = (int)'A' + prefix_y;
+    clave[2] = (int)'A' + group_x;
+    clave[3] = (int)'A' + group_y;
+    clave[4] = (int)'A' + x;
+    clave[5] = (int)'A' + y;
     Hash6(clave, hash);
 
 	// compara con el hash buscado
