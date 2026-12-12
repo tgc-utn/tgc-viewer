@@ -2,6 +2,7 @@
 using System.IO;
 using System.Threading;
 using System.Windows.Forms;
+using Microsoft.DirectX.Direct3D;
 using TGC.Core.Direct3D;
 using TGC.Core.Example;
 using TGC.Core.Input;
@@ -20,6 +21,11 @@ namespace TGC.Viewer.Model
         /// Obtener o parar el estado del RenderLoop.
         /// </summary>
         public bool ApplicationRunning { get; set; }
+
+        /// <summary>
+        /// Indica si el RenderLoop esta corriendo, en cuyo caso los recursos se liberan al terminar el cuadro actual.
+        /// </summary>
+        private bool RenderLoopRunning { get; set; }
 
         /// <summary>
         /// Controlador de sonido.
@@ -129,6 +135,25 @@ namespace TGC.Viewer.Model
         /// </summary>
         public void InitRenderLoop()
         {
+            RenderLoopRunning = true;
+            try
+            {
+                RenderLoop();
+            }
+            finally
+            {
+                RenderLoopRunning = false;
+
+                //Si se pidio cerrar mientras corria un cuadro, los recursos se liberan recien ahora que termino.
+                if (!ApplicationRunning)
+                {
+                    ReleaseResources();
+                }
+            }
+        }
+
+        private void RenderLoop()
+        {
             while (ApplicationRunning)
             {
                 //Renderizo si es que hay un ejemplo activo
@@ -148,6 +173,15 @@ namespace TGC.Viewer.Model
                 // Process application messages
                 Application.DoEvents();
             }
+        }
+
+        /// <summary>
+        /// Guarda en un archivo png el ultimo cuadro dibujado.
+        /// </summary>
+        /// <param name="path">Archivo png.</param>
+        public void SaveScreenshot(string path)
+        {
+            D3DDevice.Instance.SaveScreenshot(path, ImageFileFormat.Png);
         }
 
         /// <summary>
@@ -217,18 +251,34 @@ namespace TGC.Viewer.Model
         {
             if (ExampleLoader.CurrentExample != null)
             {
-                ExampleLoader.CurrentExample.Dispose();
-                ExampleLoader.CurrentExample = null;
+                try
+                {
+                    ExampleLoader.CurrentExample.Dispose();
+                }
+                finally
+                {
+                    //El ejemplo deja de ser el actual aunque falle su Dispose, asi el viewer no lo vuelve a llamar y no queda trabado.
+                    ExampleLoader.CurrentExample = null;
+                }
             }
         }
 
         /// <summary>
         /// Dispose del ejemplo actual y de los recursos de framework.
+        /// Si el RenderLoop esta corriendo solo lo detiene, y el loop libera todo al terminar el cuadro actual.
         /// </summary>
         public void Dispose()
         {
             ApplicationRunning = false;
 
+            if (!RenderLoopRunning)
+            {
+                ReleaseResources();
+            }
+        }
+
+        private void ReleaseResources()
+        {
             StopCurrentExample();
 
             //Liberar Device al finalizar la aplicacion

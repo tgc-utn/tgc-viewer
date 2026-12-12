@@ -1,0 +1,10 @@
+﻿<Project>
+
+  <!-- Datos comunes a los tres proyectos -->
+  <PropertyGroup>
+    <Company>TGC - UTN.BA</Company>
+    <!-- Sin el hash del commit al final de la version del producto -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+</Project>
