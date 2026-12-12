@@ -52,6 +52,12 @@ namespace TGC.Examples.Transformations.SistemaSolar
 
         public override void Init()
         {
+            //El viewer reutiliza la instancia del ejemplo: la animacion vuelve a empezar de cero
+            axisRotation = 0;
+            earthAxisRotation = 0;
+            earthOrbitRotation = 0;
+            moonOrbitRotation = 0;
+
             var sphere = MediaDir + "ModelosTgc\\Sphere\\Sphere-TgcScene.xml";
 
             var loader = new TgcSceneLoader();
