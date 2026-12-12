@@ -12,6 +12,16 @@ using TGC.Examples.UserControls.Modifier;
 
 namespace TGC.Examples.WorkshopShaders
 {
+    /// <summary>
+    ///     Ejemplo DepthOfField:
+    ///     Unidades Involucradas:
+    ///     # Unidad 8 - Adaptadores de Video - Shaders
+    ///     Ejemplo avanzado. Ver primero ejemplo "PostProcess/EfectoGaussianBlur".
+    ///     Muestra como lograr el efecto de profundidad de campo de una camara.
+    ///     La escena se dibuja a una textura junto con su profundidad, y luego se borronea mas cuanto mas lejos
+    ///     esta cada punto del plano de foco.
+    ///     Autor: Mariano Banquiero
+    /// </summary>
     public class DepthOfField : TGCExampleViewer
     {
         private TGCBooleanModifier activarEfectoModifier;

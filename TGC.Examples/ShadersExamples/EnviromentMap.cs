@@ -70,6 +70,10 @@ namespace TGC.Examples.ShadersExamples
 
         public override void Init()
         {
+            //Reiniciar la animacion porque el viewer reutiliza el ejemplo
+            time = 0;
+            volar = false;
+
             MyMediaDir = MediaDir;
 
             //Crear loader

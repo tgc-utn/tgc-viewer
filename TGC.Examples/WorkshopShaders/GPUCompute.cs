@@ -1,402 +1,259 @@
 using Microsoft.DirectX.Direct3D;
-using System;
 using System.Drawing;
-using TGC.Core.Geometry;
-using TGC.Core.Input;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
+using TGC.Core.Shaders;
 using TGC.Core.Terrain;
-using TGC.Core.UserControls;
-using TGC.Core.UserControls.Modifier;
+using TGC.Examples.Camara;
 using TGC.Examples.Example;
+using TGC.Examples.UserControls;
+using TGC.Examples.UserControls.Modifier;
 
-namespace Examples.Shaders
+namespace TGC.Examples.WorkshopShaders
 {
-    public class EjemploGPUCompute : TGCExampleViewer
+    /// <summary>
+    ///     Ejemplo GPUCompute:
+    ///     Unidades Involucradas:
+    ///     # Unidad 8 - Adaptadores de Video - Shaders
+    ///     Ejemplo avanzado. Ver primero ejemplo "Shaders/WorkshopShaders/BasicShader".
+    ///     Muestra como simular particulas en la GPU, con 512x512 esferas que caen sobre un terreno y ruedan.
+    ///     La velocidad y la posicion de cada esfera se guardan en un pixel de dos texturas de punto flotante.
+    ///     En cada cuadro un pixel shader calcula las nuevas y la CPU las lee para dibujar las esferas como point sprites.
+    ///     Autor: Mariano Banquiero
+    /// </summary>
+    public class GPUCompute : TGCExampleViewer
     {
-        private string MyMediaDir;
-        private string MyShaderDir;
-        private TgcScene scene;
-        private TgcMesh mesh;
-        private TgcArrow arrow, arrowN, arrowT;
+        //Una particula por pixel, 512x512 = 262144 particulas.
+        private const int MAX_DS = 512;
+
+        private const float SCALE_XZ = 100f;
+        private const float SCALE_Y = 6f;
+
+        private TGCBooleanModifier dibujarTerrenoModifier;
         private Effect effect;
+        private TGCSimpleTerrain terrain;
+        private Texture heightmap;
 
-        private Surface g_pDepthStencil;     // Depth-stencil buffer
-        private Texture g_pBaseTexture;
-        private Texture g_pHeightmap;
-        private Texture g_pVelocidad;
-        private Texture g_pVelocidadOut;
-        private Texture g_pPos;
-        private Texture g_pPosOut;
+        //Velocidad y posicion, que se leen de una y se escriben en la otra (Out) y despues se intercambian.
+        private Texture velocidad;
+        private Texture velocidadOut;
+        private Texture posicion;
+        private Texture posicionOut;
+        private Texture tempPosicion;
+        private Surface depthStencil;
 
-        private Texture g_pTempVel, g_pTempPos;
-        private VertexBuffer g_pVBV3D, g_pVB;
-        private Surface pSurf;
+        private VertexBuffer quadVertexBuffer;
+        private VertexBuffer particulasVertexBuffer;
+        private CustomVertex.PositionColored[] particulas;
+        private float[] fila;
+        private float esferaRadio;
 
-        private TGCVector3 LookAt, LookFrom;
-
-        // enviroment map
-        private TgcSimpleTerrain terrain;
-
-        private string currentHeightmap;
-        private string currentTexture;
-        private float currentScaleXZ;
-        private float currentScaleY;
-
-        private float time;
-
-        private float esfera_radio;
-        private static int MAX_DS = 512;
-        private float[,] vel_x;
-        private float[,] vel_z;
-        private float[,] pos_x;
-        private float[,] pos_z;
-        private float[,] pos_y;
-
-        public EjemploGPUCompute(string mediaDir, string shadersDir, TgcUserVars userVars, TgcModifiers modifiers)
-            : base(mediaDir, shadersDir, userVars, modifiers)
+        public GPUCompute(string mediaDir, string shadersDir, TgcUserVars userVars, Panel modifiersPanel)
+            : base(mediaDir, shadersDir, userVars, modifiersPanel)
         {
             Category = "Shaders";
             Name = "Workshop-GPUCompute";
-            Description = "GPUCompute";
+            Description = "262144 esferas que caen sobre un terreno y ruedan, simuladas en la GPU con texturas de punto flotante. Click y arrastrar para rotar, rueda para acercarse.";
         }
 
-        public unsafe override void Init()
+        public override void Init()
         {
-            Device d3dDevice = GuiController.Instance.D3dDevice;
-            GuiController.Instance.CustomRenderEnabled = true;
+            var d3dDevice = D3DDevice.Instance.Device;
 
-            MyMediaDir = MediaDir + "WorkshopShaders\\";
-            MyShaderDir = ShadersDir + "WorkshopShaders\\";
+            //Terreno con el mismo heightmap de altura y de textura.
+            var heightmapPath = MediaDir + "Heighmaps\\Heightmap2.jpg";
+            terrain = new TGCSimpleTerrain();
+            terrain.LoadHeightmap(heightmapPath, SCALE_XZ, SCALE_Y, TGCVector3.Empty);
+            terrain.LoadTexture(heightmapPath);
+            //Ancho del heightmap en pixeles (tiene que ser cuadrado).
+            float mapSize = terrain.HeightmapData.GetLength(0);
 
-            time = 0f;
-            vel_x = new float[MAX_DS, MAX_DS];
-            vel_z = new float[MAX_DS, MAX_DS];
-            pos_x = new float[MAX_DS, MAX_DS];
-            pos_y = new float[MAX_DS, MAX_DS];
-            pos_z = new float[MAX_DS, MAX_DS];
+            //Radio de la esfera de ModelosTgc a la mitad de su tamano.
+            var scene = new TgcSceneLoader().loadSceneFromFile(MediaDir + "ModelosTgc\\Sphere\\Sphere-TgcScene.xml");
+            esferaRadio = FastMath.Abs(scene.Meshes[0].BoundingBox.calculateSize().Y) * 0.5f / 2;
+            scene.DisposeAll();
 
-            //Crear loader
-            TgcSceneLoader loader = new TgcSceneLoader();
+            effect = TGCShaders.Instance.LoadEffect(ShadersDir + "WorkshopShaders\\GPUcompute.fx");
+            heightmap = TextureLoader.FromFile(d3dDevice, heightmapPath);
+            effect.SetValue("height_map", heightmap);
+            effect.SetValue("map_size", mapSize);
+            effect.SetValue("map_desf", 0.5f / mapSize);
+            effect.SetValue("currentScaleXZ", SCALE_XZ);
+            effect.SetValue("currentScaleY", SCALE_Y);
+            //Cuanto gira una esfera por unidad recorrida.
+            effect.SetValue("Kp", esferaRadio * FastMath.PI / 2);
 
-            // ------------------------------------------------------------
-            //Path de Heightmap default del terreno y Path de Textura default del terreno
-            TGCVector3 PosTerrain = new TGCVector3(0, 0, 0);
-            currentHeightmap = MyMediaDir + "Heighmaps\\" + "Heightmap2.jpg";
-            currentScaleXZ = 100f;
-            currentScaleY = 6f;
-            currentTexture = MyMediaDir + "Heighmaps\\" + "Heightmap2.JPG";         //+ "grid.JPG";
-            terrain = new TgcSimpleTerrain();
-            terrain.loadHeightmap(currentHeightmap, currentScaleXZ, currentScaleY, PosTerrain);
-            terrain.loadTexture(currentTexture);
-            // tomo el ancho de la textura, ojo tiene que ser cuadrada
-            float terrain_width = (float)terrain.HeightmapData.GetLength(0);
+            Camera = new TgcRotationalCamera(new TGCVector3(0, 0, -1000), 7000, Input);
+            //Mirando desde arriba, inclinada unos 45 grados.
+            ((TgcRotationalCamera)Camera).DiffY = 0.8f * FastMath.PI;
+            //Se aleja el far plane porque las esferas empiezan muy alto.
+            d3dDevice.Transform.Projection = TGCMatrix.PerspectiveFovLH(D3DDevice.Instance.FieldOfView, D3DDevice.Instance.AspectRatio,
+                D3DDevice.Instance.ZNearPlaneDistance, 40000f).ToMatrix();
 
-            // mesh principal
-            scene = loader.loadSceneFromFile(MediaDir + "ModelosTgc\\Sphere\\Sphere-TgcScene.xml");
-            Bitmap b = (Bitmap)Bitmap.FromFile(MyMediaDir + "Heighmaps\\grid.jpg");
-            g_pBaseTexture = Texture.FromBitmap(d3dDevice, b, Usage.None, Pool.Managed);
-            b.Dispose();
-            mesh = scene.Meshes[0];
-            mesh.Scale = new TGCVector3(0.5f, 0.5f, 0.5f);
-            mesh.Position = new TGCVector3(0f, 0f, 0f);
-            mesh.AutoTransformEnable = false;
-            TGCVector3 size = mesh.BoundingBox.calculateSize();
-            esfera_radio = Math.Abs(size.Y) / 2;
+            //Texturas de punto flotante para velocidad y posicion, y una copia en memoria del sistema para leer posiciones.
+            velocidad = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A32B32G32R32F, Pool.Default);
+            velocidadOut = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A32B32G32R32F, Pool.Default);
+            posicion = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A32B32G32R32F, Pool.Default);
+            posicionOut = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A32B32G32R32F, Pool.Default);
+            tempPosicion = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.None, Format.A32B32G32R32F, Pool.SystemMemory);
+            depthStencil = d3dDevice.CreateDepthStencilSurface(MAX_DS, MAX_DS, DepthFormat.D24S8, MultiSampleType.None, 0, true);
 
-            //Cargar Shader
-            string compilationErrors;
-            effect = Effect.FromFile(d3dDevice, MyShaderDir + "GPUCompute.fx", null, null, ShaderFlags.None, null, out compilationErrors);
-            if (effect == null)
+            //2 triangulos que cubren todo el render target, con las posiciones ya transformadas.
+            CustomVertex.PositionTextured[] vertices =
             {
-                throw new Exception("Error al cargar shader. Errores: " + compilationErrors);
-            }
-            //Configurar Technique
-            effect.Technique = "DefaultTechnique";
-            effect.SetValue("map_size", terrain_width);
-            effect.SetValue("map_desf", 0.5f / terrain_width);
-
-            arrow = new TgcArrow();
-            arrow.Thickness = 1f;
-            arrow.HeadSize = new TGCVector2(2f, 2f);
-            arrow.BodyColor = Color.Blue;
-            arrowN = new TgcArrow();
-            arrowN.Thickness = 1f;
-            arrowN.HeadSize = new TGCVector2(2f, 2f);
-            arrowN.BodyColor = Color.Red;
-            arrowT = new TgcArrow();
-            arrowT.Thickness = 1f;
-            arrowT.HeadSize = new TGCVector2(2f, 2f);
-            arrowT.BodyColor = Color.Green;
-
-            GuiController.Instance.RotCamera.CameraCenter = new TGCVector3(0, 0, 0);
-            GuiController.Instance.RotCamera.CameraDistance = 3200;
-            GuiController.Instance.RotCamera.RotationSpeed = 2f;
-
-            LookAt = new TGCVector3(0, 0, 0);
-            LookFrom = new TGCVector3(3200, 3000, 3200);
-
-            float aspectRatio = (float)GuiController.Instance.Panel3d.Width / GuiController.Instance.Panel3d.Height;
-            GuiController.Instance.CurrentCamera.updateCamera();
-            d3dDevice.Transform.Projection = TGCMatrix.PerspectiveFovLH(Geometry.DegreeToRadian(45.0f), aspectRatio, 5f, 40000f);
-
-            // Creo el mapa de velocidad
-            g_pVelocidad = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A32B32G32R32F, Pool.Default);
-            g_pVelocidadOut = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A32B32G32R32F, Pool.Default);
-            // Mapa de Posicion
-            g_pPos = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A32B32G32R32F, Pool.Default);
-            g_pPosOut = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A32B32G32R32F, Pool.Default);
-
-            // stencil compatible sin multisampling
-            g_pDepthStencil = d3dDevice.CreateDepthStencilSurface(MAX_DS, MAX_DS, DepthFormat.D24S8, MultiSampleType.None, 0, true);
-
-            // temporaria para recuperar los valores
-            g_pTempVel = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, 0, Format.A32B32G32R32F, Pool.SystemMemory);
-            g_pTempPos = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, 0, Format.A32B32G32R32F, Pool.SystemMemory);
-
-            effect.SetValue("g_pVelocidad", g_pVelocidad);
-            effect.SetValue("g_pPos", g_pPos);
-            // Textura del heigmap
-            g_pHeightmap = TextureLoader.FromFile(d3dDevice, currentHeightmap);
-            effect.SetValue("height_map", g_pHeightmap);
-
-            // Resolucion de pantalla
-            effect.SetValue("screen_dx", d3dDevice.PresentationParameters.BackBufferWidth);
-            effect.SetValue("screen_dy", d3dDevice.PresentationParameters.BackBufferHeight);
-            effect.SetValue("currentScaleXZ", currentScaleXZ);
-            effect.SetValue("currentScaleY", currentScaleY);
-
-            //Se crean 2 triangulos con las dimensiones de la pantalla con sus posiciones ya transformadas
-            // x = -1 es el extremo izquiedo de la pantalla, x=1 es el extremo derecho
-            // Lo mismo para la Y con arriba y abajo
-            // la Z en 1 simpre
-            CustomVertex.PositionTextured[] vertices = new CustomVertex.PositionTextured[]
-            {
-                new CustomVertex.PositionTextured( -1, 1, 1, 0,0),
-                new CustomVertex.PositionTextured(1,  1, 1, 1,0),
-                new CustomVertex.PositionTextured(-1, -1, 1, 0,1),
-                new CustomVertex.PositionTextured(1,-1, 1, 1,1)
+                new CustomVertex.PositionTextured(-1, 1, 1, 0, 0),
+                new CustomVertex.PositionTextured(1, 1, 1, 1, 0),
+                new CustomVertex.PositionTextured(-1, -1, 1, 0, 1),
+                new CustomVertex.PositionTextured(1, -1, 1, 1, 1)
             };
-            //vertex buffer de los triangulos
-            g_pVBV3D = new VertexBuffer(typeof(CustomVertex.PositionTextured), 4, d3dDevice, Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
-            g_pVBV3D.SetData(vertices, 0, LockFlags.None);
+            quadVertexBuffer = new VertexBuffer(typeof(CustomVertex.PositionTextured), 4, d3dDevice, Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
+            quadVertexBuffer.SetData(vertices, 0, LockFlags.None);
 
-            g_pVB = new VertexBuffer(typeof(CustomVertex.PositionColored), MAX_DS * MAX_DS, d3dDevice, Usage.Dynamic | Usage.None, CustomVertex.PositionColored.Format, Pool.Default);
+            particulas = new CustomVertex.PositionColored[MAX_DS * MAX_DS];
+            fila = new float[4 * MAX_DS];
+            particulasVertexBuffer = new VertexBuffer(typeof(CustomVertex.PositionColored), particulas.Length, d3dDevice, Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionColored.Format, Pool.Default);
 
-            // inicializo el mapa de velocidades
-            Device device = GuiController.Instance.D3dDevice;
-            TGCMatrix ant_Proj = device.Transform.Projection;
-            TGCMatrix ant_World = device.Transform.World;
-            TGCMatrix ant_View = device.Transform.View;
-            device.Transform.Projection = TGCMatrix.Identity;
-            device.Transform.World = TGCMatrix.Identity;
-            device.Transform.View = TGCMatrix.Identity;
+            //Pasada 0 de ComputeVel para la velocidad y posicion iniciales.
+            Simular(0);
 
-            // rt1 = velocidad
-            Surface pOldRT = device.GetRenderTarget(0);
-            Surface pSurf = g_pVelocidad.GetSurfaceLevel(0);
-            device.SetRenderTarget(0, pSurf);
-            Surface pOldDS = device.DepthStencilSurface;
-            device.DepthStencilSurface = g_pDepthStencil;
-
-            // rt2 = posicion
-            Surface pSurf2 = g_pPos.GetSurfaceLevel(0);
-            device.SetRenderTarget(1, pSurf2);
-
-            device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
-            device.BeginScene();
-            effect.Technique = "ComputeVel";
-            device.VertexFormat = CustomVertex.PositionTextured.Format;
-            device.SetStreamSource(0, g_pVBV3D, 0);
-            effect.Begin(FX.None);
-            effect.BeginPass(0);
-            device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
-            effect.EndPass();
-            effect.End();
-            device.EndScene();
-
-            effect.SetValue("Kp", esfera_radio * (float)Math.PI / 2);
-
-            // restauro los RT
-            device.SetRenderTarget(0, pOldRT);
-            device.SetRenderTarget(1, null);
-            device.DepthStencilSurface = pOldDS;
-            // restauro las Transf.
-            device.Transform.Projection = ant_Proj;
-            device.Transform.World = ant_World;
-            device.Transform.View = ant_View;
-
-            Modifiers.addBoolean("dibujar_terreno", "Dibujar Terreno", true);
+            dibujarTerrenoModifier = AddBoolean("dibujar_terreno", "Dibujar terreno", true);
         }
 
         public override void Update()
         {
-            PreUpdate();
         }
 
-        public unsafe override void Render()
+        public override void Render()
         {
-            Device device = GuiController.Instance.D3dDevice;
+            ClearTextures();
+            var device = D3DDevice.Instance.Device;
 
-            time += ElapsedTime;
-            TgcD3dInput d3dInput = GuiController.Instance.D3dInput;
-            //Obtener variacion XY del mouse
-            if (d3dInput.buttonDown(TgcD3dInput.MouseButtons.BUTTON_LEFT))
-            {
-                float mouseX = d3dInput.XposRelative;
-                float mouseY = d3dInput.YposRelative;
-                float an = mouseX * 0.1f;
-
-                float x = (float)(LookFrom.X * Math.Cos(an) + LookFrom.Z * Math.Sin(an));
-                float z = (float)(LookFrom.Z * Math.Cos(an) - LookFrom.X * Math.Sin(an));
-                LookFrom.X = x;
-                LookFrom.Z = z;
-                LookFrom.Y += mouseY * 150f;
-            }
-
-            //Determinar distancia de la camara o zoom segun el Mouse Wheel
-            if (d3dInput.WheelPos != 0)
-            {
-                TGCVector3 vdir = LookFrom - LookAt;
-                vdir.Normalize();
-                LookFrom = LookFrom - vdir * (d3dInput.WheelPos * 500);
-            }
-
-            device.Transform.View = TGCMatrix.LookAtLH(LookFrom, LookAt, new TGCVector3(0, 1, 0));
-
-            TGCMatrix ant_Proj = device.Transform.Projection;
-            TGCMatrix ant_World = device.Transform.World;
-            TGCMatrix ant_View = device.Transform.View;
-            device.Transform.Projection = TGCMatrix.Identity;
-            device.Transform.World = TGCMatrix.Identity;
-            device.Transform.View = TGCMatrix.Identity;
-            device.SetRenderState(RenderStates.AlphaBlendEnable, false);
-
-            // rt1= velocidad
-            Surface pOldRT = device.GetRenderTarget(0);
-            Surface pSurf = g_pVelocidadOut.GetSurfaceLevel(0);
-            device.SetRenderTarget(0, pSurf);
-            Surface pOldDS = device.DepthStencilSurface;
-            device.DepthStencilSurface = g_pDepthStencil;
-            // rt2 = posicion
-            Surface pSurf2 = g_pPosOut.GetSurfaceLevel(0);
-            device.SetRenderTarget(1, pSurf2);
+            //Pasada 1 de ComputeVel para un paso de la simulacion.
+            effect.SetValue("elapsedTime", ElapsedTime);
+            Simular(1);
+            LeerPosiciones(device);
 
             device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
             device.BeginScene();
 
-            effect.SetValue("elapsedTime", ElapsedTime);
+            if (dibujarTerrenoModifier.Value)
+            {
+                terrain.Render();
+            }
+
+            //Las esferas como point sprites sin textura, con el tamano en unidades del mundo (PointScaleEnable y PointScaleC = 1).
+            particulasVertexBuffer.SetData(particulas, 0, LockFlags.Discard);
+            device.VertexFormat = CustomVertex.PositionColored.Format;
+            device.SetStreamSource(0, particulasVertexBuffer, 0);
+            device.SetTexture(0, null);
+            device.RenderState.PointSize = 2 * esferaRadio;
+            device.RenderState.PointScaleA = 0f;
+            device.RenderState.PointScaleB = 0f;
+            device.RenderState.PointScaleC = 1f;
+            device.RenderState.PointScaleEnable = true;
+            device.RenderState.PointSpriteEnable = true;
+            device.DrawPrimitives(PrimitiveType.PointList, 0, particulas.Length);
+            device.RenderState.PointSpriteEnable = false;
+            device.RenderState.PointScaleEnable = false;
+            device.RenderState.PointSize = 1f;
+
+            RenderAxis();
+            RenderFPS();
+            device.EndScene();
+            device.Present();
+        }
+
+        /// <summary>
+        ///     Dibuja un quad en las texturas de salida de velocidad (COLOR0) y posicion (COLOR1) con la pasada indicada de
+        ///     ComputeVel, donde 0 las inicializa y 1 avanza la simulacion leyendo las de entrada. Despues las intercambia.
+        /// </summary>
+        private void Simular(int pasada)
+        {
+            var device = D3DDevice.Instance.Device;
+
+            var pOldRT = device.GetRenderTarget(0);
+            var pOldDS = device.DepthStencilSurface;
+            var pSurfVelocidad = velocidadOut.GetSurfaceLevel(0);
+            var pSurfPosicion = posicionOut.GetSurfaceLevel(0);
+            device.SetRenderTarget(0, pSurfVelocidad);
+            device.SetRenderTarget(1, pSurfPosicion);
+            device.DepthStencilSurface = depthStencil;
+            device.RenderState.AlphaBlendEnable = false;
+
+            device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
+            device.BeginScene();
             effect.Technique = "ComputeVel";
-            effect.SetValue("g_pVelocidad", g_pVelocidad);
-            effect.SetValue("g_pPos", g_pPos);
+            effect.SetValue("g_pVelocidad", velocidad);
+            effect.SetValue("g_pPos", posicion);
             device.VertexFormat = CustomVertex.PositionTextured.Format;
-            device.SetStreamSource(0, g_pVBV3D, 0);
+            device.SetStreamSource(0, quadVertexBuffer, 0);
             effect.Begin(FX.None);
-            effect.BeginPass(1);
+            effect.BeginPass(pasada);
             device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
             effect.EndPass();
             effect.End();
             device.EndScene();
 
-            // leo los datos de la textura de velocidades
-            // ----------------------------------------------------------------------
-            Surface pDestSurf = g_pTempVel.GetSurfaceLevel(0);
-            device.GetRenderTargetData(pSurf, pDestSurf);
-            Surface pDestSurf2 = g_pTempPos.GetSurfaceLevel(0);
-            device.GetRenderTargetData(pSurf2, pDestSurf2);
-
-            float* pDataVel = (float*)pDestSurf.LockRectangle(LockFlags.None).InternalData.ToPointer();
-            float* pDataPos = (float*)pDestSurf2.LockRectangle(LockFlags.None).InternalData.ToPointer();
-            for (int i = 0; i < MAX_DS; i++)
-            {
-                for (int j = 0; j < MAX_DS; j++)
-                {
-                    vel_x[i, j] = *pDataVel++;
-                    vel_z[i, j] = *pDataVel++;
-                    pDataVel++;     // no usado
-                    pDataVel++;     // no usado
-
-                    pos_x[i, j] = *pDataPos++;
-                    pos_z[i, j] = *pDataPos++;
-                    pos_y[i, j] = *pDataPos++;
-                    pDataPos++;     // no usado
-                }
-            }
-            pDestSurf.UnlockRectangle();
-            pDestSurf2.UnlockRectangle();
-
-            pSurf.Dispose();
-            pSurf2.Dispose();
-
             device.SetRenderTarget(0, pOldRT);
             device.SetRenderTarget(1, null);
             device.DepthStencilSurface = pOldDS;
 
-            // swap de texturas
-            Texture aux = g_pVelocidad;
-            g_pVelocidad = g_pVelocidadOut;
-            g_pVelocidadOut = aux;
-            aux = g_pPos;
-            g_pPos = g_pPosOut;
-            g_pPosOut = aux;
+            pSurfVelocidad.Dispose();
+            pSurfPosicion.Dispose();
+            pOldRT.Dispose();
+            pOldDS.Dispose();
 
-            // dibujo pp dicho ----------------------------------------------
-            device.Transform.Projection = ant_Proj;
-            device.Transform.World = ant_World;
-            device.Transform.View = ant_View;
+            //Lo que se acaba de escribir pasa a ser la entrada del proximo paso.
+            var aux = velocidad;
+            velocidad = velocidadOut;
+            velocidadOut = aux;
+            aux = posicion;
+            posicion = posicionOut;
+            posicionOut = aux;
+        }
 
-            device.BeginScene();
-            device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
-
-            //Renderizar terreno
-            if ((bool)Modifiers["dibujar_terreno"])
-                terrain.Render();
-
-            // dibujo las particulas como point sprites
-            mesh.Effect = effect;
-            mesh.Technique = "DefaultTechnique";
-            effect.SetValue("texDiffuseMap", g_pBaseTexture);
-
-            CustomVertex.PositionColored[,] vertices = new CustomVertex.PositionColored[MAX_DS, MAX_DS];
-            for (int i = 0; i < MAX_DS; i++)
+        /// <summary>
+        ///     Copia la textura de posiciones a memoria del sistema y arma un vertice por esfera. Cada pixel tiene
+        ///     (x, z, altura, angulo rodado).
+        /// </summary>
+        private void LeerPosiciones(Device device)
+        {
+            var pSurf = posicion.GetSurfaceLevel(0);
+            var pDestSurf = tempPosicion.GetSurfaceLevel(0);
+            device.GetRenderTargetData(pSurf, pDestSurf);
+            int pitch;
+            var datos = pDestSurf.LockRectangle(LockFlags.ReadOnly, out pitch);
+            var color = Color.Blue.ToArgb();
+            for (var i = 0; i < MAX_DS; i++)
             {
-                for (int j = 0; j < MAX_DS; j++)
+                //4 floats por pixel con x, z, altura y angulo rodado.
+                Marshal.Copy(datos.InternalData + i * pitch, fila, 0, 4 * MAX_DS);
+                for (var j = 0; j < MAX_DS; j++)
                 {
-                    float x0 = pos_x[i, j];
-                    float z0 = pos_z[i, j];
-                    float H = pos_y[i, j];
-                    vertices[i, j] = new CustomVertex.PositionColored(x0, H + esfera_radio, z0, Color.Blue.ToArgb());
+                    particulas[i * MAX_DS + j] = new CustomVertex.PositionColored(fila[4 * j], fila[4 * j + 2] + esferaRadio, fila[4 * j + 1], color);
                 }
             }
-            g_pVB.SetData(vertices, 0, LockFlags.None);
-
-            device.VertexFormat = CustomVertex.PositionColored.Format;
-            device.SetStreamSource(0, g_pVB, 0);
-            device.SetTexture(0, null);
-            device.SetRenderState(RenderStates.PointSize, 32);
-            device.SetRenderState(RenderStates.PointScaleEnable, true);
-            device.SetRenderState(RenderStates.PointSpriteEnable, true);
-            device.DrawPrimitives(PrimitiveType.PointList, 0, MAX_DS * MAX_DS);
-            device.EndScene();
+            pDestSurf.UnlockRectangle();
+            pDestSurf.Dispose();
+            pSurf.Dispose();
         }
 
         public override void Dispose()
         {
-            mesh.Dispose();
             effect.Dispose();
             terrain.Dispose();
-            g_pDepthStencil.Dispose();
-            g_pBaseTexture.Dispose();
-            g_pVelocidad.Dispose();
-            g_pVelocidadOut.Dispose();
-            g_pPos.Dispose();
-            g_pPosOut.Dispose();
-            g_pTempPos.Dispose();
-            g_pTempVel.Dispose();
-            g_pHeightmap.Dispose();
-            scene.disposeAll();
-            g_pVB.Dispose();
-            g_pVBV3D.Dispose();
+            heightmap.Dispose();
+            velocidad.Dispose();
+            velocidadOut.Dispose();
+            posicion.Dispose();
+            posicionOut.Dispose();
+            tempPosicion.Dispose();
+            depthStencil.Dispose();
+            quadVertexBuffer.Dispose();
+            particulasVertexBuffer.Dispose();
         }
     }
 }

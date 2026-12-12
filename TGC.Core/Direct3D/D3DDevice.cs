@@ -47,7 +47,7 @@ namespace TGC.Core.Direct3D
         ///     Habilita la sincronizacion vertical.
         ///     Se tiene que setear antes de InitializeD3DDevice.
         /// </summary>
-        public bool VSync { get; set; } = false;
+        public bool VSync { get; set; }
 
         /// <summary>
         ///     Antialiasing del back buffer, si la placa no lo soporta se usa None.

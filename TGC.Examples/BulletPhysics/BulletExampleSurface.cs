@@ -56,7 +56,12 @@ namespace TGC.Examples.BulletPhysics
             //Crear vertexBuffer
             int width = 1200;
             int length = 1200;
-            totalVertices = 2 * 3 * (width - 1) * (length - 1);
+            int a = 64;
+            int size = 80;
+            //Una celda de 2 triangulos cada size unidades, redondeando para arriba
+            var cellsX = (width - 1 + size - 1) / size;
+            var cellsZ = (length - 1 + size - 1) / size;
+            totalVertices = 2 * 3 * cellsX * cellsZ;
             vertexBuffer = new VertexBuffer(typeof(CustomVertex.PositionTextured), totalVertices, D3DDevice.Instance.Device, Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
             //Almacenar informacion en VertexBuffer
 
@@ -69,8 +74,6 @@ namespace TGC.Examples.BulletPhysics
             center.X = center.X - width / 2;
             center.Z = center.Z - length / 2;
 
-            int a = 64;
-            int size = 80;
             int n = 0;
             int triangles = 0;
             int vertexes = 0;
