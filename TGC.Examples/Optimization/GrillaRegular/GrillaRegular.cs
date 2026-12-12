@@ -122,6 +122,20 @@ namespace TGC.Examples.Optimization.GrillaRegular
         }
 
         /// <summary>
+        ///     Libera las cajas de debug.
+        /// </summary>
+        public void Dispose()
+        {
+            if (debugBoxes != null)
+            {
+                foreach (var box in debugBoxes)
+                {
+                    box.Dispose();
+                }
+            }
+        }
+
+        /// <summary>
         ///     Dibujar objetos de la isla en forma optimizada, utilizando la grilla para Frustm Culling
         /// </summary>
         public void render(TgcFrustum frustum, bool debugEnabled)

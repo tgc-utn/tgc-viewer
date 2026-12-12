@@ -189,6 +189,7 @@ namespace TGC.Examples.Engine2D
         public override void Dispose()
         {
             sprite.Dispose();
+            drawer2D.Dispose();
         }
     }
 }

@@ -318,9 +318,12 @@ namespace TGC.Examples.ShadersExamples
                 D3DDevice.Instance.Device.EndScene();
                 //string fname = string.Format("face{0:D}.bmp", nFace);
                 //SurfaceLoader.Save(fname, ImageFileFormat.Bmp, pFace);
+                pFace.Dispose();
             }
             // restuaro el render target
             D3DDevice.Instance.Device.SetRenderTarget(0, pOldRT);
+            //GetRenderTarget y GetCubeMapSurface suman una referencia: se liberan las que se pidieron
+            pOldRT.Dispose();
             //TextureLoader.Save("test.bmp", ImageFileFormat.Bmp, g_pCubeMap);
 
             // Restauro el estado de las transformaciones
@@ -478,6 +481,8 @@ namespace TGC.Examples.ShadersExamples
             scene2.DisposeAll();
             scene3.DisposeAll();
             sceneX.DisposeAll();
+            skyBox.Dispose();
+            terrain.Dispose();
         }
     }
 }

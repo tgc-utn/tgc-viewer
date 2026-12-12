@@ -221,11 +221,17 @@ namespace TGC.Examples.ShadersExamples
 
             EndScene(device);
             device.Present();
+
+            //DepthStencilSurface suma una referencia: se libera la que se pidio arriba
+            originalDepthStencil.Dispose();
         }
 
         private void BeginScene(Device device, Surface surface, Surface depth)
         {
             device.SetRenderTarget(0, surface);
+            //Cada llamada recibe una superficie recien pedida (GetSurfaceLevel o GetRenderTarget), que suma una
+            //referencia: una vez puesta como render target ya no hace falta
+            surface.Dispose();
             device.DepthStencilSurface = depth;
 
             device.BeginScene();
@@ -245,6 +251,10 @@ namespace TGC.Examples.ShadersExamples
             plane.Dispose();
             effect.Dispose();
             glowyObjectsFrameBuffer.Dispose();
+            bloomHorizontalFrameBuffer.Dispose();
+            bloomVerticalFrameBuffer.Dispose();
+            sceneFrameBuffer.Dispose();
+            fullScreenQuad.Dispose();
         }
 
         private void InitializeTrafficLight()
@@ -266,6 +276,8 @@ namespace TGC.Examples.ShadersExamples
             planeMesh.updateValues();
 
             plane = planeMesh.toMesh("floor");
+            //toMesh le pasa al mesh un clon de la textura: el plano ya no hace falta
+            planeMesh.Dispose();
             plane.Transform = TGCMatrix.RotationX(FastMath.PI) * plane.Transform;
             plane.Effect = effect;
             plane.Technique = "Blinn";

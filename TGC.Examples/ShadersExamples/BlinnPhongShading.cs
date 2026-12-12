@@ -101,6 +101,8 @@ namespace TGC.Examples.ShadersExamples
             specularPowerModifier.Dispose();
 
             planes.ForEach(plane => plane.Dispose());
+            lightBox.Dispose();
+            effect.Dispose();
         }
 
         private void InitializePlanes()
@@ -121,6 +123,10 @@ namespace TGC.Examples.ShadersExamples
 
             int index = 0;
             planes = planeCollection.ConvertAll(plane => { index++; return plane.toMesh("plane" + index.ToString()); });
+
+            //toMesh le pasa a cada mesh un clon de la textura. Los planos comparten las texturas: se liberan una vez
+            baldosas.Dispose();
+            lisa.Dispose();
 
             // Orient the planes to the center of the scene
             planes[0].Transform = TGCMatrix.RotationX(FastMath.PI) * planes[0].Transform;

@@ -88,6 +88,15 @@ namespace TGC.Examples.Quake3Loader
             textures = null;
             lightMaps = null;
             shaderXTextura = null;
+            //Los shaders que no usa ninguna superficie del mapa se descartan: se liberan sus texturas
+            var usedShaders = new HashSet<QShaderData>(bspMap.Data.shaderXSurface);
+            foreach (var shaderData in shadersData)
+            {
+                if (!usedShaders.Contains(shaderData))
+                {
+                    shaderData.DisposeTextures();
+                }
+            }
             shadersData.Clear();
 
             return bspMap;

@@ -457,6 +457,10 @@ namespace TGC.Examples.ShadersExamples
             effect.End();
 
             device.EndScene();
+
+            //GetRenderTarget y DepthStencilSurface suman una referencia: se liberan las que se pidieron arriba
+            pOldRT.Dispose();
+            pOldDS.Dispose();
         }
 
         public void renderScene(float elapsedTime, string Technique)

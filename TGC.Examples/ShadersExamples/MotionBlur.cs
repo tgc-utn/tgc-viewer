@@ -154,6 +154,9 @@ namespace TGC.Examples.ShadersExamples
             // Ultima pasada vertical va sobre la pantalla pp dicha
             device.SetRenderTarget(0, pOldRT);
             device.DepthStencilSurface = pOldDS;
+            //GetRenderTarget y DepthStencilSurface suman una referencia: se liberan las que se pidieron arriba
+            pOldRT.Dispose();
+            pOldDS.Dispose();
 
             device.BeginScene();
             effect.Technique = "PostProcessMotionBlur";
@@ -182,6 +185,7 @@ namespace TGC.Examples.ShadersExamples
         public override void Dispose()
         {
             mesh.Dispose();
+            effect.Dispose();
 
             g_pRenderTarget.Dispose();
             g_pDepthStencil.Dispose();

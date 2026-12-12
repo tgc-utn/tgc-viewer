@@ -103,6 +103,7 @@ namespace TGC.Examples.Optimization.Octree
             {
                 mesh.Dispose();
             }
+            octree.Dispose();
         }
     }
 }

@@ -155,6 +155,7 @@ namespace TGC.Examples.ShadersExamples
         {
             skyBox.Dispose();
             scene.DisposeAll();
+            effect.Dispose();
         }
     }
 }

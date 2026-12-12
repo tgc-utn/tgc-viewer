@@ -384,6 +384,10 @@ namespace TGC.Examples.WorkshopShaders
             effect.End();
 
             PostRender();
+
+            //GetRenderTarget y DepthStencilSurface suman una referencia: se liberan las que se pidieron arriba
+            pOldRT.Dispose();
+            pOldDS.Dispose();
         }
 
         public void renderScene(string Technique)

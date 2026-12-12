@@ -780,6 +780,8 @@ namespace TGC.Core.Geometry
             ResetAlphaBlend();
 
             D3DDevice.Instance.Device.Indices = oldIndex;
+            //El getter de Indices suma una referencia al index buffer: se libera la que se pidio arriba
+            oldIndex?.Dispose();
         }
 
         protected void RenderWithFill(FillMode fillmode)

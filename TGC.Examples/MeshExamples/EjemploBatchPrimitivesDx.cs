@@ -84,7 +84,8 @@ namespace TGC.Examples.MeshExamples
             {
                 for (var j = 0; j < boxPerSquare; j++)
                 {
-                    D3DDevice.Instance.Device.GetTexture(0);
+                    //GetTexture suma una referencia a la textura: se libera enseguida
+                    D3DDevice.Instance.Device.GetTexture(0)?.Dispose();
 
                     //Forzar a proposito el cambio de textura
                     D3DDevice.Instance.Device.SetTexture(0, null);
@@ -140,6 +141,9 @@ namespace TGC.Examples.MeshExamples
         {
             currentRenderMethod = RenderMethod.Unsorted;
             disposeCajas();
+            box1Texture.Dispose();
+            box2Texture.Dispose();
+            box3Texture.Dispose();
         }
 
         /// <summary>

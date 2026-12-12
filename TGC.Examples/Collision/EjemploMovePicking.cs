@@ -176,6 +176,7 @@ namespace TGC.Examples.Collision
             suelo.Dispose();
             mesh.Dispose();
             collisionPointMesh.Dispose();
+            directionArrow.Dispose();
         }
     }
 }

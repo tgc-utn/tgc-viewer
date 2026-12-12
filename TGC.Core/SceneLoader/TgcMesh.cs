@@ -389,6 +389,24 @@ namespace TGC.Core.SceneLoader
             if (parentInstance != null)
             {
                 parentInstance = null;
+
+                //Salvo la VertexDeclaration, que cada instancia crea en initData.
+                if (vertexDeclaration != null)
+                {
+                    vertexDeclaration.Dispose();
+                    vertexDeclaration = null;
+                }
+
+                //Y las texturas: el constructor de instancias las clona (suman una referencia en el pool)
+                if (diffuseMaps != null)
+                {
+                    foreach (var diffuseMap in diffuseMaps)
+                    {
+                        diffuseMap?.Dispose();
+                    }
+                    diffuseMaps = null;
+                }
+
                 return;
             }
 
@@ -424,9 +442,12 @@ namespace TGC.Core.SceneLoader
                 lightMap = null;
             }
 
-            //VertexDeclaration
-            vertexDeclaration.Dispose();
-            vertexDeclaration = null;
+            //VertexDeclaration (ya liberada si este mesh fue una instancia)
+            if (vertexDeclaration != null)
+            {
+                vertexDeclaration.Dispose();
+                vertexDeclaration = null;
+            }
         }
 
         /// <summary>
@@ -990,6 +1011,7 @@ namespace TGC.Core.SceneLoader
         /// <param name="newD3dMesh">Nuevo mesh</param>
         public void changeD3dMesh(Mesh newD3dMesh)
         {
+            vertexDeclaration.Dispose();
             vertexDeclaration = new VertexDeclaration(newD3dMesh.Device, newD3dMesh.Declaration);
             d3dMesh.Dispose();
             d3dMesh = newD3dMesh;
