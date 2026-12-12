@@ -90,13 +90,18 @@ namespace TGC.Core.SceneLoader
         }
 
         /// <summary>
-        ///     Libera los recursos de todas las mallas
+        ///     Libera los recursos de todas las mallas y portales
         /// </summary>
         public void DisposeAll()
         {
             foreach (var mesh in Meshes)
             {
                 mesh.Dispose();
+            }
+
+            if (PortalRendering != null)
+            {
+                PortalRendering.dispose();
             }
         }
 
