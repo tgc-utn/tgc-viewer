@@ -35,6 +35,11 @@ namespace TGC.Examples.Transformations
 
         public override void Init()
         {
+            //El viewer reutiliza la instancia del ejemplo: la animacion vuelve a empezar de cero
+            ang = 0;
+            pos = 0;
+            angHelice = 0;
+
             var texture = TGCTexture.CreateTexture(MediaDir + "MeshCreator\\Textures\\Metal\\floor1.jpg");
             var center = new TGCVector3(0, 0, 0);
             var size = TGCVector3.One;
