@@ -82,6 +82,9 @@
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\..\..\..\..\..\Windows\Microsoft.NET\DirectX for Managed Code\1.0.2902.0\Microsoft.DirectX.Direct3D.dll</HintPath>
     </Reference>
+    <Reference Include="Microsoft.DirectX.Direct3DX, Version=1.0.2911.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35">
+      <HintPath>..\..\..\..\..\..\Windows\Microsoft.NET\DirectX for Managed Code\1.0.2911.0\Microsoft.DirectX.Direct3DX.dll</HintPath>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Windows.Forms" />
@@ -146,6 +149,7 @@
     <Content Include="IconoTgc.ico" />
     <None Include="Resources\16x16\image-x-generic.png" />
     <None Include="Resources\16x16\view-refresh.png" />
+    <None Include="Resources\16x16\applets-screenshooter.png" />
     <None Include="Resources\16x16\appointment-soon.png" />
     <None Include="Resources\16x16\ICON_RENDER_ANIMATION.png" />
     <None Include="Resources\16x16\ICON_WIRE.png" />

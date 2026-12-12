@@ -2,6 +2,7 @@
 using System.IO;
 using System.Threading;
 using System.Windows.Forms;
+using Microsoft.DirectX.Direct3D;
 using TGC.Core.Direct3D;
 using TGC.Core.Example;
 using TGC.Core.Input;
@@ -148,6 +149,15 @@ namespace TGC.Viewer.Model
                 // Process application messages
                 Application.DoEvents();
             }
+        }
+
+        /// <summary>
+        /// Guarda en un archivo png el ultimo cuadro dibujado.
+        /// </summary>
+        /// <param name="path">Archivo png.</param>
+        public void SaveScreenshot(string path)
+        {
+            D3DDevice.Instance.SaveScreenshot(path, ImageFileFormat.Png);
         }
 
         /// <summary>
