@@ -71,7 +71,8 @@ namespace TGC.Examples.Multiplayer
                 clients.Add(clientSocket);
             }
 
-            foreach (var clientSocket in clients)
+            //Se recorre una copia porque los clientes que se desconectan se sacan de la lista
+            foreach (var clientSocket in clients.ToArray())
             {
                 if (clientSocket.Poll(0, SelectMode.SelectRead))
                 {
@@ -91,16 +92,14 @@ namespace TGC.Examples.Multiplayer
                         {
                             clientSocket.Shutdown(SocketShutdown.Both);
                             clientSocket.Close();
-                            //clients.Remove(clientSocket);
+                            clients.Remove(clientSocket);
                         }
                     }
-                    catch (SocketException ex)
+                    catch (SocketException)
                     {
-                        var error = ex.SocketErrorCode;
-
-                        clientSocket.Shutdown(SocketShutdown.Both);
+                        //La conexion se corto: Shutdown tambien fallaria, alcanza con cerrar
                         clientSocket.Close();
-                        //clients.Remove(clientSocket);
+                        clients.Remove(clientSocket);
                     }
                 }
             }
@@ -120,7 +119,8 @@ namespace TGC.Examples.Multiplayer
             {
                 clientSocket.Close();
             }
-            listener.Shutdown(SocketShutdown.Both);
+
+            //El socket que escucha nunca esta conectado: Shutdown tiraria excepcion
             listener.Close();
         }
     }

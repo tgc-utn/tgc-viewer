@@ -42,11 +42,42 @@ namespace TGC.Examples.Multiplayer
             var localEP = new IPEndPoint(ipHostInfo.AddressList[0], 4444);
             listener = new Socket(localEP.Address.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
 
-            listener.Connect(localEP);
-            listener.Blocking = false;
+            try
+            {
+                listener.Connect(localEP);
+                listener.Blocking = false;
+            }
+            catch (SocketException)
+            {
+                //No hay un server escuchando: se avisa en pantalla en vez de cortar el ejemplo
+                Disconnect("No se pudo conectar: no hay un server en el puerto 4444.");
+            }
 
             acumulatedTime = 0;
             mensaje = 0;
+        }
+
+        /// <summary>
+        ///     Cierra la conexion con el server y muestra el motivo.
+        /// </summary>
+        private void Disconnect(string reason)
+        {
+            CloseSocket();
+            text.Text += reason + "\n";
+        }
+
+        private void CloseSocket()
+        {
+            if (listener != null)
+            {
+                if (listener.Connected)
+                {
+                    listener.Shutdown(SocketShutdown.Both);
+                }
+
+                listener.Close();
+                listener = null;
+            }
         }
 
         public override void Tick()
@@ -57,23 +88,29 @@ namespace TGC.Examples.Multiplayer
 
         public override void Update()
         {
-            if (listener.Poll(0, SelectMode.SelectRead))
+            if (listener == null)
             {
-                var data = new byte[1024];
-                var recv = listener.Receive(data);
-                if (recv > 0)
-                {
-                    var msg = Encoding.ASCII.GetString(data, 0, recv);
-                    text.Text += msg + "\n";
-                }
-                else
-                {
-                    listener.Close();
-                }
+                return;
             }
 
-            if (listener.Connected)
+            try
             {
+                if (listener.Poll(0, SelectMode.SelectRead))
+                {
+                    var data = new byte[1024];
+                    var recv = listener.Receive(data);
+                    if (recv > 0)
+                    {
+                        var msg = Encoding.ASCII.GetString(data, 0, recv);
+                        text.Text += msg + "\n";
+                    }
+                    else
+                    {
+                        Disconnect("El server cerro la conexion.");
+                        return;
+                    }
+                }
+
                 acumulatedTime += ElapsedTime;
                 if (acumulatedTime > 2)
                 {
@@ -82,6 +119,10 @@ namespace TGC.Examples.Multiplayer
                     var msg = "Mensaje Cliente: " + mensaje++;
                     listener.Send(Encoding.ASCII.GetBytes(msg));
                 }
+            }
+            catch (SocketException)
+            {
+                Disconnect("Se perdio la conexion con el server.");
             }
         }
 
@@ -95,8 +136,7 @@ namespace TGC.Examples.Multiplayer
 
         public override void Dispose()
         {
-            listener.Shutdown(SocketShutdown.Both);
-            listener.Close();
+            CloseSocket();
         }
     }
 }
