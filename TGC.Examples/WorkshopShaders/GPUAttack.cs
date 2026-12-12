@@ -1,306 +1,223 @@
 using Microsoft.DirectX.Direct3D;
-using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
-using TGC.Core.UserControls;
-using TGC.Core.UserControls.Modifier;
+using TGC.Core.Direct3D;
+using TGC.Core.Shaders;
 using TGC.Examples.Example;
+using TGC.Examples.UserControls;
+using TGC.Examples.UserControls.Modifier;
 
-namespace Examples.Shaders
+namespace TGC.Examples.WorkshopShaders
 {
-    public class EjemploGPUAttack : TGCExampleViewer
+    /// <summary>
+    ///     Ataque de fuerza bruta con la GPU: encuentra una clave de 4 letras a partir de su hash.
+    ///     Cada pixel de un render target de 512x512 es una clave candidata. El pixel shader calcula el hash de su clave y
+    ///     pinta de blanco el pixel si coincide con el hash buscado. Despues la CPU lee el render target y busca los
+    ///     pixeles blancos: con un solo dibujo se prueban 262144 claves.
+    /// </summary>
+    public class GPUAttack : TGCExampleViewer
     {
-        private string MyMediaDir;
-        private string MyShaderDir;
-        private Effect effect;
-        private Texture g_pRenderTarget, g_pTempData;
-        private Surface g_pDepthStencil;     // Depth-stencil buffer
-        private VertexBuffer g_pVB;
-        private static int MAX_DS = 512;
-        public int a = 33;
-        public int c = 213;
-        public int m = 251;
-        public int[] hash = new int[4];
-        public bool found = false;
+        //512 pixeles = 16 grupos de 32 en cada eje. Las dos primeras letras salen del grupo (A a P) y las dos ultimas de
+        //la posicion dentro del grupo (A a Z, y 6 caracteres mas despues de la Z).
+        private const int MAX_DS = 512;
 
-        public EjemploGPUAttack(string mediaDir, string shadersDir, TgcUserVars userVars, TgcModifiers modifiers)
-            : base(mediaDir, shadersDir, userVars, modifiers)
+        //Constantes del hash (las mismas que en GPUAttack.fx).
+        private const int a = 33;
+        private const int c = 213;
+        private const int m = 251;
+
+        private TGCIntervalModifier[] letraModifiers;
+        private Effect effect;
+        private Texture renderTarget;
+        private Texture tempData;
+        private Surface depthStencil;
+        private VertexBuffer vertexBuffer;
+
+        private string clave;
+        private int[] hash;
+        private List<string> encontradas;
+        private bool buscado;
+
+        public GPUAttack(string mediaDir, string shadersDir, TgcUserVars userVars, Panel modifiersPanel)
+            : base(mediaDir, shadersDir, userVars, modifiersPanel)
         {
             Category = "Shaders";
             Name = "Workshop-GPUAttack";
-            Description = "GPUAttack";
+            Description = "Fuerza bruta con la GPU: busca la clave de 4 letras que tiene el hash de la clave elegida. Cada pixel prueba una clave.";
         }
 
-        public unsafe override void Init()
+        public override void Init()
         {
-            Device d3dDevice = GuiController.Instance.D3dDevice;
-            GuiController.Instance.CustomRenderEnabled = true;
+            var d3dDevice = D3DDevice.Instance.Device;
 
-            MyMediaDir = MediaDir + "\\WorkshopShaders\\";
-            MyShaderDir = ShadersDir + "\\WorkshopShaders\\";
+            effect = TGCShaders.Instance.LoadEffect(ShadersDir + "WorkshopShaders\\GPUAttack.fx");
 
-            //Cargar Shader
-            string compilationErrors;
-            effect = Effect.FromFile(d3dDevice, MyShaderDir + "GPUAttack.fx", null, null, ShaderFlags.None, null, out compilationErrors);
-            if (effect == null)
+            //Render target donde cada pixel es una clave, y una copia en memoria del sistema para leerlo desde la CPU.
+            renderTarget = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A8R8G8B8, Pool.Default);
+            tempData = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.None, Format.A8R8G8B8, Pool.SystemMemory);
+            depthStencil = d3dDevice.CreateDepthStencilSurface(MAX_DS, MAX_DS, DepthFormat.D24S8, MultiSampleType.None, 0, true);
+
+            //2 triangulos que cubren todo el render target, con las posiciones ya transformadas: x e y van de -1 a 1.
+            CustomVertex.PositionTextured[] vertices =
             {
-                throw new Exception("Error al cargar shader. Errores: " + compilationErrors);
-            }
-
-            // inicializo el render target
-            g_pRenderTarget = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, Usage.RenderTarget, Format.A8R8G8B8, Pool.Default);
-            effect.SetValue("g_RenderTarget", g_pRenderTarget);
-            // temporaria para recuperar los valores
-            g_pTempData = new Texture(d3dDevice, MAX_DS, MAX_DS, 1, 0, Format.A8R8G8B8, Pool.SystemMemory);
-            // stencil
-            g_pDepthStencil = d3dDevice.CreateDepthStencilSurface(MAX_DS, MAX_DS, DepthFormat.D24S8, MultiSampleType.None, 0, true);
-
-            //Se crean 2 triangulos con las dimensiones de la pantalla con sus posiciones ya transformadas
-            // x = -1 es el extremo izquiedo de la pantalla, x=1 es el extremo derecho
-            // Lo mismo para la Y con arriba y abajo
-            // la Z en 1 simpre
-            CustomVertex.PositionTextured[] vertices = new CustomVertex.PositionTextured[]
-            {
-                 new CustomVertex.PositionTextured( -1, 1, 1, 0,0),
-                 new CustomVertex.PositionTextured(1,  1, 1, 1,0),
-                 new CustomVertex.PositionTextured(-1, -1, 1, 0,1),
-                 new CustomVertex.PositionTextured(1,-1, 1, 1,1)
+                new CustomVertex.PositionTextured(-1, 1, 1, 0, 0),
+                new CustomVertex.PositionTextured(1, 1, 1, 1, 0),
+                new CustomVertex.PositionTextured(-1, -1, 1, 0, 1),
+                new CustomVertex.PositionTextured(1, -1, 1, 1, 1)
             };
-            //vertex buffer de los triangulos
-            g_pVB = new VertexBuffer(typeof(CustomVertex.PositionTextured), 4, d3dDevice, Usage.Dynamic | Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
-            g_pVB.SetData(vertices, 0, LockFlags.None);
+            vertexBuffer = new VertexBuffer(typeof(CustomVertex.PositionTextured), 4, d3dDevice, Usage.WriteOnly, CustomVertex.PositionTextured.Format, Pool.Default);
+            vertexBuffer.SetData(vertices, 0, LockFlags.None);
 
-            string input = InputBox("Ingrese la Clave de 4 letras (A..Z)", "Clave", "CASA");
+            //La clave se elige letra por letra. Por defecto, CASA.
+            letraModifiers = new[]
+            {
+                AddInterval("Letra 1", Letras(16), 2),
+                AddInterval("Letra 2", Letras(16), 0),
+                AddInterval("Letra 3", Letras(26), 18),
+                AddInterval("Letra 4", Letras(26), 0)
+            };
 
-            int[] clave = new int[4];
-            for (int i = 0; i < 4; ++i)
-                clave[i] = input[i];
-            Hash(clave, hash);
-            effect.SetValue("hash_buscado", hash);
+            clave = null;
+            encontradas = new List<string>();
 
-            char[] buffer = new char[5];
-            buffer[0] = (char)hash[0];
-            buffer[1] = (char)hash[1];
-            buffer[2] = (char)hash[2];
-            buffer[3] = (char)hash[3];
-            buffer[4] = (char)0;
-            string msg = new string(buffer);
-            msg = "El hash es " + msg + "\n";
-            MessageBox.Show(msg);
+            //Calcula el hash de la clave por defecto antes del primer cuadro.
+            Update();
         }
 
         public override void Update()
         {
-            PreUpdate();
+            //Si cambio la clave elegida, se calcula su hash en la CPU y se vuelve a buscar en la GPU.
+            var claveElegida = string.Concat(letraModifiers.Select(modifier => modifier.Value));
+            if (claveElegida != clave)
+            {
+                clave = claveElegida;
+                hash = Hash(clave);
+                effect.SetValue("hash_buscado", hash);
+                buscado = false;
+            }
         }
 
-        public unsafe override void Render()
+        public override void Render()
         {
-            if (found)
-                return;
+            ClearTextures();
+            var device = D3DDevice.Instance.Device;
 
-            Device device = GuiController.Instance.D3dDevice;
+            if (!buscado)
+            {
+                Buscar(device);
+                buscado = true;
+            }
 
-            Surface pOldRT = device.GetRenderTarget(0);
-            Surface pSurf = g_pRenderTarget.GetSurfaceLevel(0);
+            device.Clear(ClearFlags.Target | ClearFlags.ZBuffer, Color.Black, 1.0f, 0);
+            device.BeginScene();
+            DrawText.drawText("Clave elegida: " + clave, 20, 40, Color.White);
+            DrawText.drawText("Su hash: " + string.Join(", ", hash), 20, 60, Color.White);
+            DrawText.drawText("La GPU probo 262144 claves (de AAAA a PP``) en un solo dibujo de 512x512 pixeles.", 20, 90, Color.White);
+            DrawText.drawText("Claves con ese hash: " + string.Join(", ", encontradas), 20, 120, Color.Yellow);
+            RenderAxis();
+            RenderFPS();
+            device.EndScene();
+            device.Present();
+        }
+
+        /// <summary>
+        ///     Dibuja el render target con la tecnica ComputeHash y anota las claves de los pixeles que quedaron blancos.
+        /// </summary>
+        private void Buscar(Device device)
+        {
+            var pOldRT = device.GetRenderTarget(0);
+            var pOldDS = device.DepthStencilSurface;
+            var pSurf = renderTarget.GetSurfaceLevel(0);
             device.SetRenderTarget(0, pSurf);
-            Surface pOldDS = device.DepthStencilSurface;
-            device.DepthStencilSurface = g_pDepthStencil;
+            device.DepthStencilSurface = depthStencil;
 
             device.RenderState.ZBufferEnable = false;
             device.Clear(ClearFlags.Target, Color.Black, 1.0f, 0);
             device.BeginScene();
             effect.Technique = "ComputeHash";
             device.VertexFormat = CustomVertex.PositionTextured.Format;
-            device.SetStreamSource(0, g_pVB, 0);
+            device.SetStreamSource(0, vertexBuffer, 0);
             effect.Begin(FX.None);
             effect.BeginPass(0);
             device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
             effect.EndPass();
             effect.End();
             device.EndScene();
-            device.Present();
+            device.RenderState.ZBufferEnable = true;
+
             device.SetRenderTarget(0, pOldRT);
             device.DepthStencilSurface = pOldDS;
 
-            // leo los datos de la textura
-            // ----------------------------------------------------------------------
-            Surface pDestSurf = g_pTempData.GetSurfaceLevel(0);
+            //Se copia el render target a memoria del sistema y se lee fila por fila.
+            var pDestSurf = tempData.GetSurfaceLevel(0);
             device.GetRenderTargetData(pSurf, pDestSurf);
-            Byte* pData = (Byte*)pDestSurf.LockRectangle(LockFlags.None).InternalData.ToPointer();
-
-            string msg = "";
-
-            for (int i = 0; i < MAX_DS; i++)
+            encontradas.Clear();
+            var fila = new int[MAX_DS];
+            int pitch;
+            var datos = pDestSurf.LockRectangle(LockFlags.ReadOnly, out pitch);
+            for (var i = 0; i < MAX_DS; i++)
             {
-                for (int j = 0; j < MAX_DS; j++)
+                Marshal.Copy(datos.InternalData + i * pitch, fila, 0, MAX_DS);
+                for (var j = 0; j < MAX_DS; j++)
                 {
-                    Byte A = *pData++;
-                    Byte R = *pData++;
-                    Byte G = *pData++;
-                    Byte B = *pData++;
-
-                    if (R == 255 && G == 255 && B == 255)
+                    //Blanco: R, G y B en 255.
+                    if ((fila[j] & 0xFFFFFF) == 0xFFFFFF)
                     {
-                        int group_x = j / 32;
-                        int x = j % 32;
-                        int group_y = i / 32;
-                        int y = i % 32;
-
-                        int[] clave = new int[4];
-                        clave[0] = 'A' + group_x;
-                        clave[1] = 'A' + group_y;
-                        clave[2] = 'A' + x;
-                        clave[3] = 'A' + y;
-                        Hash(clave, hash);
-                        char[] buffer = new char[5];
-                        buffer[0] = (char)clave[0];
-                        buffer[1] = (char)clave[1];
-                        buffer[2] = (char)clave[2];
-                        buffer[3] = (char)clave[3];
-                        buffer[4] = (char)0;
-                        msg = new string(buffer);
-                        msg = "La clave que elegiste es " + msg + "\n";
-                        found = true;
+                        encontradas.Add(ClaveDelPixel(j, i));
                     }
-
-                    /*
-                    int group_x = j / 32;
-                    int x = j % 32;
-                    int group_y = i/ 32;
-                    int y = i % 32;
-
-                    int[] clave = new int[4];
-                    clave[0] = 'A' + group_x;
-                    clave[1] = 'A' + group_y;
-                    clave[2] = 'A' + x;
-                    clave[3] = 'A' + y;
-
-                    Hash(clave, hash);
-
-                    if (hash[0] != G || hash[1] != R || hash[2] != A || hash[3] != B)
-                    {
-                        int a = 0;
-                    }
-                     */
                 }
             }
             pDestSurf.UnlockRectangle();
-            pSurf.Dispose();
 
-            if (found)
-                MessageBox.Show(msg);
+            //GetRenderTarget, DepthStencilSurface y GetSurfaceLevel suman una referencia: se liberan.
+            pDestSurf.Dispose();
+            pSurf.Dispose();
+            pOldRT.Dispose();
+            pOldDS.Dispose();
         }
 
-        public void Hash(int[] clave, int[] buffer)
+        /// <summary>
+        ///     La clave que prueba el pixel (x, y), igual que en PSComputeHash.
+        /// </summary>
+        private static string ClaveDelPixel(int x, int y)
         {
-            //   for(int i=0;i<4;++i)
-            //       buffer[i] = (a * clave[i] + c) % m;
+            return new string(new[] { (char)('A' + x / 32), (char)('A' + y / 32), (char)('A' + x % 32), (char)('A' + y % 32) });
+        }
 
-            int k = (clave[0] + clave[1] + clave[2] + clave[3]) % 256;
-            for (int i = 0; i < 4; ++i)
+        /// <summary>
+        ///     El mismo hash que calcula el shader.
+        /// </summary>
+        public static int[] Hash(string clave)
+        {
+            var buffer = new int[clave.Length];
+            var k = clave.Sum(letra => letra) % 256;
+            for (var i = 0; i < clave.Length; ++i)
             {
                 k = (a * k + c) % m;
                 buffer[i] = k;
                 k += clave[i];
             }
+            return buffer;
+        }
+
+        /// <summary>
+        ///     Las primeras cantidad letras desde la A, para elegir la clave.
+        /// </summary>
+        public static object[] Letras(int cantidad)
+        {
+            return Enumerable.Range(0, cantidad).Select(i => (object)((char)('A' + i)).ToString()).ToArray();
         }
 
         public override void Dispose()
         {
             effect.Dispose();
-            g_pRenderTarget.Dispose();
-            g_pDepthStencil.Dispose();
-            g_pVB.Dispose();
-            g_pTempData.Dispose();
-        }
-
-        public static String InputBox(String caption, String prompt, String defaultText)
-        {
-            String localInputText = defaultText;
-            if (InputQuery(caption, prompt, ref localInputText))
-            {
-                return localInputText;
-            }
-            else
-            {
-                return "";
-            }
-        }
-
-        public static int MulDiv(int a, float b, int c)
-        {
-            return (int)((float)a * b / (float)c);
-        }
-
-        public static Boolean InputQuery(String caption, String prompt, ref String value)
-        {
-            Form form;
-            form = new Form();
-            form.AutoScaleMode = AutoScaleMode.Font;
-            form.Font = SystemFonts.IconTitleFont;
-
-            SizeF dialogUnits;
-            dialogUnits = form.AutoScaleDimensions;
-
-            form.FormBorderStyle = FormBorderStyle.FixedDialog;
-            form.MinimizeBox = false;
-            form.MaximizeBox = false;
-            form.Text = caption;
-
-            form.ClientSize = new Size(
-                        MulDiv(180, dialogUnits.Width, 4),
-                        MulDiv(63, dialogUnits.Height, 8));
-
-            form.StartPosition = FormStartPosition.CenterScreen;
-
-            System.Windows.Forms.Label lblPrompt;
-            lblPrompt = new System.Windows.Forms.Label();
-            lblPrompt.Parent = form;
-            lblPrompt.AutoSize = true;
-            lblPrompt.Left = MulDiv(8, dialogUnits.Width, 4);
-            lblPrompt.Top = MulDiv(8, dialogUnits.Height, 8);
-            lblPrompt.Text = prompt;
-
-            System.Windows.Forms.TextBox edInput;
-            edInput = new System.Windows.Forms.TextBox();
-            edInput.Parent = form;
-            edInput.Left = lblPrompt.Left;
-            edInput.Top = MulDiv(19, dialogUnits.Height, 8);
-            edInput.Width = MulDiv(164, dialogUnits.Width, 4);
-            edInput.Text = value;
-            edInput.SelectAll();
-
-            int buttonTop = MulDiv(41, dialogUnits.Height, 8);
-            //Command buttons should be 50x14 dlus
-            //Size buttonSize = ScaleSize(new Size(50, 14), dialogUnits.Width / 4, dialogUnits.Height / 8);
-            Size buttonSize = new Size(MulDiv(50, dialogUnits.Width, 4),
-                                                 MulDiv(14, dialogUnits.Height, 8));
-            System.Windows.Forms.Button bbOk = new System.Windows.Forms.Button();
-            bbOk.Parent = form;
-            bbOk.Text = "OK";
-            bbOk.DialogResult = DialogResult.OK;
-            form.AcceptButton = bbOk;
-            bbOk.Location = new Point(MulDiv(38, dialogUnits.Width, 4), buttonTop);
-            bbOk.Size = buttonSize;
-
-            System.Windows.Forms.Button bbCancel = new System.Windows.Forms.Button();
-            bbCancel.Parent = form;
-            bbCancel.Text = "Cancel";
-            bbCancel.DialogResult = DialogResult.Cancel;
-            form.CancelButton = bbCancel;
-            bbCancel.Location = new Point(MulDiv(92, dialogUnits.Width, 4), buttonTop);
-            bbCancel.Size = buttonSize;
-
-            if (form.ShowDialog() == DialogResult.OK)
-            {
-                value = edInput.Text;
-                return true;
-            }
-            else
-            {
-                return false;
-            }
+            renderTarget.Dispose();
+            tempData.Dispose();
+            depthStencil.Dispose();
+            vertexBuffer.Dispose();
         }
     }
 }
