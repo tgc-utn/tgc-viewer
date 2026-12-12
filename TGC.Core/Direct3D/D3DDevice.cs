@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.DirectX.Direct3D;
 using TGC.Core.Mathematica;
@@ -203,6 +204,28 @@ namespace TGC.Core.Direct3D
         public void FillModeWireSolid()
         {
             Device.RenderState.FillMode = FillMode.Solid;
+        }
+
+        /// <summary>
+        ///     Guarda el back buffer en un archivo de imagen, y conviene llamarlo despues del EndScene y antes del
+        ///     Present, que puede descartar su contenido.
+        /// </summary>
+        /// <param name="path">Archivo de imagen.</param>
+        /// <param name="format">Formato de la imagen.</param>
+        public void SaveScreenshot(string path, ImageFileFormat format)
+        {
+            var backBuffer = Device.GetBackBuffer(0, 0, BackBufferType.Mono);
+            var width = backBuffer.Description.Width;
+            var height = backBuffer.Description.Height;
+            var area = new Rectangle(0, 0, width, height);
+
+            //Se pasa a una superficie sin antialiasing antes de guardar, que es lo que documenta DirectX para leer un back buffer con multisample.
+            var resolved = Device.CreateRenderTarget(width, height, backBuffer.Description.Format, MultiSampleType.None, 0, false);
+            Device.StretchRectangle(backBuffer, area, resolved, area, TextureFilter.None);
+            SurfaceLoader.Save(path, format, resolved);
+
+            resolved.Dispose();
+            backBuffer.Dispose();
         }
 
         public void Dispose()
