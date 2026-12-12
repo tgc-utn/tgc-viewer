@@ -35,6 +35,29 @@ namespace TGC.Core.Sound
         /// </summary>
         public string FileName { get; set; }
 
+        // Constante con el volumen maximo de MCI.
+        private const int MAX_VOLUME = 1000;
+
+        private int volume = MAX_VOLUME;
+
+        /// <summary>
+        ///     Volumen de la musica, de 0 a 1000.
+        /// </summary>
+        public int Volume
+        {
+            get { return volume; }
+            set
+            {
+                volume = Math.Max(0, Math.Min(MAX_VOLUME, value));
+
+                // Si hay un archivo abierto se aplica ahora, sino al iniciar la reproduccion.
+                if (GetStatus() != States.Open)
+                {
+                    ApplyVolume();
+                }
+            }
+        }
+
         /// <summary>
         ///     Inicia la reproduccion del archivo MP3.
         ///     <param name="playLoop">True para reproducir en loop</param>
@@ -47,6 +70,11 @@ namespace TGC.Core.Sound
                 // intentamos iniciar la reproducción.
                 if (LoadFile())
                 {
+                    if (volume != MAX_VOLUME)
+                    {
+                        ApplyVolume();
+                    }
+
                     var command = new StringBuilder("Play ");
                     command.Append(WINMM_FILE_ALIAS);
                     if (playLoop)
@@ -269,6 +297,18 @@ namespace TGC.Core.Sound
                 // devolvemos verdadero.
                 return true;
             return false;
+        }
+
+        /// <summary>
+        ///     Aplica el volumen al archivo abierto.
+        /// </summary>
+        private void ApplyVolume()
+        {
+            var mciResul = mciSendString("setaudio " + WINMM_FILE_ALIAS + " volume to " + volume, null, 0, 0);
+            if (mciResul != 0)
+            {
+                throw new Exception("Error al cambiar el volumen del MP3: " + MciMensajesDeError(mciResul));
+            }
         }
 
         #endregion Metodos auxiliares

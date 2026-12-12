@@ -44,6 +44,18 @@ namespace TGC.Core.Direct3D
         public int Height { get; set; }
 
         /// <summary>
+        ///     Habilita la sincronizacion vertical.
+        ///     Se tiene que setear antes de InitializeD3DDevice.
+        /// </summary>
+        public bool VSync { get; set; } = false;
+
+        /// <summary>
+        ///     Antialiasing del back buffer, si la placa no lo soporta se usa None.
+        ///     Se tiene que setear antes de InitializeD3DDevice.
+        /// </summary>
+        public MultiSampleType MultiSample { get; set; } = MultiSampleType.NonMaskable;
+
+        /// <summary>
         ///     Valores default del Direct3d Device
         /// </summary>
         public void DefaultValues()
@@ -158,12 +170,16 @@ namespace TGC.Core.Direct3D
             d3dpp.EnableAutoDepthStencil = true;
             d3dpp.AutoDepthStencilFormat = DepthFormat.D24S8;
             d3dpp.PresentationInterval = PresentInterval.Immediate;
+            if (VSync)
+            {
+                d3dpp.PresentationInterval = PresentInterval.One;
+            }
 
             //Antialiasing
-            if (Manager.CheckDeviceMultiSampleType(Manager.Adapters.Default.Adapter, DeviceType.Hardware,
-                    Manager.Adapters.Default.CurrentDisplayMode.Format, true, MultiSampleType.NonMaskable))
+            if (MultiSample != MultiSampleType.None && Manager.CheckDeviceMultiSampleType(Manager.Adapters.Default.Adapter,
+                    DeviceType.Hardware, Manager.Adapters.Default.CurrentDisplayMode.Format, true, MultiSample))
             {
-                d3dpp.MultiSample = MultiSampleType.NonMaskable;
+                d3dpp.MultiSample = MultiSample;
                 d3dpp.MultiSampleQuality = 0;
             }
             else

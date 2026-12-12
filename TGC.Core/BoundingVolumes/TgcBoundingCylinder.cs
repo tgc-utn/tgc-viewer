@@ -3,6 +3,8 @@ using System.Drawing;
 using TGC.Core.Direct3D;
 using TGC.Core.Mathematica;
 using TGC.Core.SceneLoader;
+using TGC.Core.Shaders;
+using TGC.Core.Textures;
 
 namespace TGC.Core.BoundingVolumes
 {
@@ -12,7 +14,9 @@ namespace TGC.Core.BoundingVolumes
     public class TgcBoundingCylinder : IRenderObject
     {
         private TGCVector3 center;
+        protected Effect effect;
         private TGCVector3 rotation;
+        protected string technique;
 
         public TgcBoundingCylinder(TGCVector3 center, float radius, float halfLength)
         {
@@ -23,6 +27,25 @@ namespace TGC.Core.BoundingVolumes
             updateValues();
 
             color = Color.Yellow;
+        }
+
+        /// <summary>
+        ///     Shader del mesh
+        /// </summary>
+        public Effect Effect
+        {
+            get { return effect; }
+            set { effect = value; }
+        }
+
+        /// <summary>
+        ///     Technique que se va a utilizar en el effect.
+        ///     Cada vez que se llama a Render() se carga este Technique (pisando lo que el shader ya tenia seteado)
+        /// </summary>
+        public string Technique
+        {
+            get { return technique; }
+            set { technique = value; }
         }
 
         /// <summary>
@@ -171,11 +194,28 @@ namespace TGC.Core.BoundingVolumes
 
         public void Render()
         {
+            TexturesManager.Instance.clear(0);
+            TexturesManager.Instance.clear(1);
+
+            //Cargar shader si es la primera vez
+            if (effect == null)
+            {
+                effect = TGCShaders.Instance.VariosShader;
+                technique = TGCShaders.T_POSITION_COLORED;
+            }
             //actualizamos los vertices de las tapas y los vertices de las lineas laterales
             updateDraw();
 
-            //dibujamos
+            TGCShaders.Instance.SetShaderMatrixIdentity(effect);
+            D3DDevice.Instance.Device.VertexDeclaration = TGCShaders.Instance.VdecPositionColored;
+            effect.Technique = technique;
+
+            //Render con shader
+            effect.Begin(0);
+            effect.BeginPass(0);
             D3DDevice.Instance.Device.DrawUserPrimitives(PrimitiveType.LineList, vertices.Length / 2, vertices);
+            effect.EndPass();
+            effect.End();
         }
 
         public void Dispose()

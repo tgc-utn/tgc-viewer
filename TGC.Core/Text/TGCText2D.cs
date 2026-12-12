@@ -2,6 +2,7 @@ using Microsoft.DirectX.Direct3D;
 using System;
 using System.Drawing;
 using TGC.Core.Direct3D;
+using TGC.Core.Mathematica;
 using Font = System.Drawing.Font;
 
 namespace TGC.Core.Text
@@ -78,6 +79,11 @@ namespace TGC.Core.Text
         public DrawTextFormat Format { get; set; }
 
         /// <summary>
+        ///     Transformacion del texto, igual que la de los sprites
+        /// </summary>
+        public TGCMatrix Transform { get; set; } = TGCMatrix.Identity;
+
+        /// <summary>
         ///     Alineación del texto
         /// </summary>
         public TextAlign Align
@@ -89,11 +95,13 @@ namespace TGC.Core.Text
         public void Dispose()
         {
             D3dFont.Dispose();
+            TextSprite.Dispose();
         }
 
         public void Render()
         {
             TextSprite.Begin(SpriteFlags.AlphaBlend);
+            TextSprite.Transform = Transform.ToMatrix();
             D3dFont.DrawText(TextSprite, Text, rectangle, Format, Color);
             TextSprite.End();
         }
@@ -107,6 +115,32 @@ namespace TGC.Core.Text
             if (D3dFont != null && !D3dFont.Disposed)
                 D3dFont.Dispose();
             D3dFont = new Microsoft.DirectX.Direct3D.Font(D3DDevice.Instance.Device, font);
+        }
+
+        /// <summary>
+        ///     Cambia la fuente del texto, con el alto en pixeles sin escalar por DPI
+        /// </summary>
+        /// <param name="familyName">Nombre de la fuente</param>
+        /// <param name="pixelHeight">Alto de la letra en pixeles</param>
+        /// <param name="style">Estilo de la letra, solo Bold e Italic</param>
+        public void changeFont(string familyName, int pixelHeight, FontStyle style = FontStyle.Regular)
+        {
+            if (D3dFont != null && !D3dFont.Disposed)
+            {
+                D3dFont.Dispose();
+            }
+
+            var description = new FontDescription();
+            description.FaceName = familyName;
+            //Alto negativo para que sea el de la letra, como en Font.ToLogFont
+            description.Height = -pixelHeight;
+            description.Weight = FontWeight.Normal;
+            if ((style & FontStyle.Bold) != 0)
+            {
+                description.Weight = FontWeight.Bold;
+            }
+            description.IsItalic = (style & FontStyle.Italic) != 0;
+            D3dFont = new Microsoft.DirectX.Direct3D.Font(D3DDevice.Instance.Device, description);
         }
 
         /// <summary>
@@ -144,6 +178,7 @@ namespace TGC.Core.Text
         public void drawText(string text, int x, int y, Color color)
         {
             TextSprite.Begin(SpriteFlags.AlphaBlend);
+            TextSprite.Transform = Transform.ToMatrix();
             D3dFont.DrawText(TextSprite, text, x, y, color);
             TextSprite.End();
         }

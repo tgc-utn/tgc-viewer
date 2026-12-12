@@ -34,6 +34,11 @@ namespace TGC.Core.Shaders
         public const string T_POSITION_COLORED_ALPHA = "PositionColoredAlpha";
 
         /// <summary>
+        /// Technique de Varios para PositionNormalTextured.
+        /// </summary>
+        public const string T_POSITION_NORMAL_TEXTURED = "PositionNormalTextured";
+
+        /// <summary>
         /// FVF para formato de vertice PositionColoredTextured.
         /// </summary>
         public static readonly VertexElement[] PositionColoredTextured_VertexElements =

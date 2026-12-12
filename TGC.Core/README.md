@@ -5,4 +5,5 @@ Biblioteca de renderizado 3D académico utilizado para realizar los trabajos pr�
 [Técnicas de Gráficos por Computadora](https://tgc-utn.github.io/)
 
 ## Ejemplos
+
 Los ejemplos de uso están en [tgc-viewer](https://github.com/tgc-utn/tgc-viewer), el visor con el que se desarrolla TGC.Core.
