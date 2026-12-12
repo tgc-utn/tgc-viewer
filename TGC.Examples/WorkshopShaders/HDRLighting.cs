@@ -59,6 +59,9 @@ namespace TGC.Examples.WorkshopShaders
 
         public override void Init()
         {
+            //Reiniciar la animacion porque el viewer reutiliza el ejemplo
+            pupila_time = 0;
+
             Device d3dDevice = D3DDevice.Instance.Device;
 
             //Cargamos un escenario

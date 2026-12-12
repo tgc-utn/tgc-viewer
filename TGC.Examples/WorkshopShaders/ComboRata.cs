@@ -54,6 +54,9 @@ namespace TGC.Examples.WorkshopShaders
 
         public override void Init()
         {
+            //Descartar lo cargado antes porque el viewer reutiliza el ejemplo
+            enemigos.Clear();
+            rooms.Clear();
             time = 0f;
             Device d3dDevice = D3DDevice.Instance.Device;
 

@@ -50,6 +50,9 @@ namespace TGC.Examples.Tutorial
         /// </summary>
         public override void Init()
         {
+            //Reiniciar la animacion porque el viewer reutiliza el ejemplo
+            currentMoveDir = 1f;
+
             //Todos los recursos que se van a necesitar (objetos 3D, meshes, texturas, etc) se deben cargar en el metodo init().
             //Crearlos cada vez en el metodo Render() es un error grave. Destruye la performance y suele provocar memory leaks.
 

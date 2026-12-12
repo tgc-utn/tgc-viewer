@@ -11,7 +11,7 @@ namespace TGC.Examples.Example
     ///     Permite crear servidores y conectarse a estos como cliente, mediante conexiones TCP/IP utilizando DirectPlay.
     ///     Abstrae todo el manejo interno de DirectPlay para el manejo de conexiones.
     /// </summary>
-    public partial class TGCExampleViewerNetworking : TGCExampleViewer
+    public abstract partial class TGCExampleViewerNetworking : TGCExampleViewer
     {
         private readonly Queue<TgcSocketClientInfo> disconnectedClients;
         private readonly Queue<TgcSocketClientInfo> newConnectedClients;
@@ -240,21 +240,6 @@ namespace TGC.Examples.Example
         internal void disconnectFromServer()
         {
             Client.disconnectClient();
-        }
-
-        public override void Init()
-        {
-            throw new NotImplementedException();
-        }
-
-        public override void Update()
-        {
-            throw new NotImplementedException();
-        }
-
-        public override void Render()
-        {
-            throw new NotImplementedException();
         }
 
         /// <summary>

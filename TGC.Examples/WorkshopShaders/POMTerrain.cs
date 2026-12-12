@@ -244,6 +244,10 @@ namespace TGC.Examples.WorkshopShaders
 
         public override void Init()
         {
+            //Reiniciar la animacion porque el viewer reutiliza el ejemplo
+            dir_an = 0;
+            pos = TGCVector2.Zero;
+
             time = 0f;
             Device d3dDevice = D3DDevice.Instance.Device;
 
