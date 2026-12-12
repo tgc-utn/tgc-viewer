@@ -60,6 +60,9 @@ namespace TGC.Examples.ShadersExamples
 
         public override void Init()
         {
+            //Reiniciar la animacion porque el viewer reutiliza el ejemplo
+            time = 0;
+
             MyMediaDir = MediaDir + "WorkshopShaders\\";
             MyShaderDir = ShadersDir + "WorkshopShaders\\";
 

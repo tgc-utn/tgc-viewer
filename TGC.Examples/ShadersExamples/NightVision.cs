@@ -49,6 +49,8 @@ namespace TGC.Examples.ShadersExamples
 
         public override void Init()
         {
+            //Descartar lo cargado antes porque el viewer reutiliza el ejemplo
+            enemigos.Clear();
             var d3dDevice = D3DDevice.Instance.Device;
             MyShaderDir = ShadersDir + "WorkshopShaders\\";
 

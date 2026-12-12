@@ -13,6 +13,16 @@ using TGC.Examples.UserControls.Modifier;
 
 namespace TGC.Examples.WorkshopShaders
 {
+    /// <summary>
+    ///     Ejemplo Distorsiones:
+    ///     Unidades Involucradas:
+    ///     # Unidad 8 - Adaptadores de Video - Shaders
+    ///     Ejemplo avanzado. Ver primero ejemplo "Shaders/WorkshopShaders/BasicShader".
+    ///     Muestra como deformar la imagen de la escena con un efecto de Post-Procesado.
+    ///     La escena se dibuja a una textura y luego se dibuja en pantalla con una distorsion de lente,
+    ///     como ojo de pez, Pincushion, Barrel o la de Oculus Rift.
+    ///     Autor: Mariano Banquiero
+    /// </summary>
     public class Distorsiones : TGCExampleViewer
     {
         private TGCEnumModifier distorcionadorModifier;

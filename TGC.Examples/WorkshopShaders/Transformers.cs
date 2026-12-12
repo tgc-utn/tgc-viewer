@@ -162,6 +162,14 @@ namespace TGC.Examples.WorkshopShaders
         }
     }
 
+    /// <summary>
+    ///     Ejemplo Transformers:
+    ///     Unidades Involucradas:
+    ///     # Unidad 2 - Conceptos Avanzados de 2D - Animacion, Sprites, Primitivas
+    ///     Ejemplo avanzado. Ver primero ejemplo "Shaders/Workshop-GuiTest".
+    ///     Muestra como personalizar la interfaz grafica con items propios, con un menu para elegir personajes.
+    ///     Autor: Mariano Banquiero
+    /// </summary>
     public class Transformers : TGCExampleViewer
     {
         private string MyMediaDir;

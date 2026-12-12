@@ -34,6 +34,9 @@ namespace TGC.Examples.ShadersExamples
 
         public override void Init()
         {
+            //Reiniciar la animacion porque el viewer reutiliza el ejemplo
+            time = 0;
+
             var d3dDevice = D3DDevice.Instance.Device;
 
             MyShaderDir = ShadersDir + "WorkshopShaders\\";

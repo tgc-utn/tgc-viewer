@@ -86,7 +86,8 @@ float2 gauss_offsets[MAX_SAMPLES];
 float gauss_weights[MAX_SAMPLES];
 
 //Offsets generales para hacer varios casos de down-sampling. Como maximo es de 4x4
-float sampleOffsets[16];
+//Offsets de coordenadas de textura (u, v)
+float2 sampleOffsets[16];
 
 //Valor para hacer bright-pass
 float middleGray;
