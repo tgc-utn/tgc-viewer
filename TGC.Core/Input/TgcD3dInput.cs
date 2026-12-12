@@ -46,6 +46,11 @@ namespace TGC.Core.Input
 
         private bool[] previousMouseButtonsState;
 
+        /// <summary>
+        ///     Habilitar teclado con el cursor fuera del panel3d
+        /// </summary>
+        public bool EnableKeyboardOutsidePanel { get; set; }
+
         public void Initialize(Control guiControl, Control panel3d)
         {
             this.panel3d = panel3d;
@@ -146,6 +151,12 @@ namespace TGC.Core.Input
                 {
                     //GuiController.Instance.stopCurrentExample();
                 }
+            }
+
+            //Si esta afuera, capturar solo el teclado si esta habilitado
+            if (!currentInside && EnableKeyboardOutsidePanel)
+            {
+                updateKeyboard();
             }
         }
 
