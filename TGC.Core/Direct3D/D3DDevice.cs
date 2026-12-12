@@ -205,6 +205,32 @@ namespace TGC.Core.Direct3D
             Device.RenderState.FillMode = FillMode.Solid;
         }
 
+        /// <summary>
+        ///     Guarda en un archivo de imagen el ultimo cuadro dibujado: png, jpg o bmp, segun la extension.
+        ///     Llamar despues de dibujar el cuadro (despues del Present).
+        /// </summary>
+        /// <param name="path">Archivo de imagen.</param>
+        public void SaveScreenshot(string path)
+        {
+            var extension = System.IO.Path.GetExtension(path).ToLowerInvariant();
+            var format = extension == ".jpg" || extension == ".jpeg" ? ImageFileFormat.Jpg : extension == ".bmp" ? ImageFileFormat.Bmp : ImageFileFormat.Png;
+
+            using (var backBuffer = Device.GetBackBuffer(0, 0, BackBufferType.Mono))
+            {
+                var description = backBuffer.Description;
+                var area = new System.Drawing.Rectangle(0, 0, description.Width, description.Height);
+                //El back buffer puede tener antialiasing: primero se copia a una superficie sin antialiasing y de ahi a
+                //memoria del sistema, que es la que se puede guardar.
+                using (var resolved = Device.CreateRenderTarget(description.Width, description.Height, description.Format, MultiSampleType.None, 0, false))
+                using (var copy = Device.CreateOffscreenPlainSurface(description.Width, description.Height, description.Format, Pool.SystemMemory))
+                {
+                    Device.StretchRectangle(backBuffer, area, resolved, area, TextureFilter.None);
+                    Device.GetRenderTargetData(resolved, copy);
+                    SurfaceLoader.Save(path, format, copy);
+                }
+            }
+        }
+
         public void Dispose()
         {
             Device.Dispose();

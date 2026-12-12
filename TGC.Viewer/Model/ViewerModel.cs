@@ -151,6 +151,15 @@ namespace TGC.Viewer.Model
         }
 
         /// <summary>
+        /// Guarda en un archivo de imagen el ultimo cuadro dibujado.
+        /// </summary>
+        /// <param name="path">Archivo de imagen: png, jpg o bmp, segun la extension.</param>
+        public void SaveScreenshot(string path)
+        {
+            D3DDevice.Instance.SaveScreenshot(path);
+        }
+
+        /// <summary>
         /// Le activa o desactiva la herramienta de wireframe al ejemplo.
         /// </summary>
         /// <param name="state">Estado que se quiere de la herramienta.</param>
