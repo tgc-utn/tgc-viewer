@@ -6,6 +6,7 @@
 *	- PositionTextured
 *	- PositionColored
 *	- PositionColoredAlpha
+*	- PositionNormalTextured
 */
 
 /**************************************************************************************/
@@ -260,5 +261,51 @@ technique PositionColoredAlpha
     {
         VertexShader = compile vs_3_0 vs_PositionColoredAlpha();
         PixelShader = compile ps_3_0 ps_PositionColoredAlpha();
+    }
+}
+
+/**************************************************************************************/
+/* PositionNormalTextured */
+/**************************************************************************************/
+
+//Input del Vertex Shader. La normal se recibe para aceptar ese formato de vertice, pero no se usa: igual que
+//PositionTextured, dibuja la textura sin iluminacion.
+struct VS_INPUT_PositionNormalTextured
+{
+    float4 Position : POSITION0;
+    float3 Normal : NORMAL0;
+    float2 Texcoord : TEXCOORD0;
+};
+
+//Output del Vertex Shader
+struct VS_OUTPUT_PositionNormalTextured
+{
+    float4 Position : POSITION0;
+    float2 Texcoord : TEXCOORD0;
+};
+
+//Vertex Shader
+VS_OUTPUT_PositionNormalTextured vs_PositionNormalTextured(VS_INPUT_PositionNormalTextured input)
+{
+    VS_OUTPUT_PositionNormalTextured output;
+
+	//Proyectar posicion
+    output.Position = mul(input.Position, matWorldViewProj);
+
+	//Enviar Texcoord directamente
+    output.Texcoord = input.Texcoord;
+
+    return output;
+}
+
+/*
+* Technique PositionNormalTextured (usa el mismo Pixel Shader que PositionTextured)
+*/
+technique PositionNormalTextured
+{
+    pass Pass_0
+    {
+        VertexShader = compile vs_3_0 vs_PositionNormalTextured();
+        PixelShader = compile ps_3_0 ps_PositionTextured();
     }
 }
