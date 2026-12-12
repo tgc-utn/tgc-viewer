@@ -46,6 +46,13 @@ namespace TGC.Core.Input
 
         private bool[] previousMouseButtonsState;
 
+        /// <summary>
+        ///     Si es true, el teclado se lee aunque el cursor este fuera del panel 3D (por ejemplo, en un juego donde el
+        ///     mouse puede salir de la ventana). Por defecto es false: el teclado se lee solo con el cursor dentro del
+        ///     panel, para que el viewer no reaccione a lo que se escribe en otros controles.
+        /// </summary>
+        public bool EnableKeyboardOutsidePanel { get; set; }
+
         public void Initialize(Control guiControl, Control panel3d)
         {
             this.panel3d = panel3d;
@@ -146,6 +153,12 @@ namespace TGC.Core.Input
                 {
                     //GuiController.Instance.stopCurrentExample();
                 }
+            }
+
+            //Con el cursor afuera solo se lee el teclado, y solo si se pidio
+            if (!currentInside && EnableKeyboardOutsidePanel)
+            {
+                updateKeyboard();
             }
         }
 

@@ -2,6 +2,7 @@ using Microsoft.DirectX.Direct3D;
 using System;
 using System.Drawing;
 using TGC.Core.Direct3D;
+using TGC.Core.Mathematica;
 using Font = System.Drawing.Font;
 
 namespace TGC.Core.Text
@@ -78,6 +79,13 @@ namespace TGC.Core.Text
         public DrawTextFormat Format { get; set; }
 
         /// <summary>
+        ///     Transformacion del texto en pantalla, como la de los sprites. Por defecto es la identidad. Sirve, por ejemplo,
+        ///     para escalar todo el 2D a otra resolucion con la misma matriz que los sprites: la posicion y el tamano del
+        ///     texto quedan en las coordenadas de antes de escalar.
+        /// </summary>
+        public TGCMatrix Transform { get; set; } = TGCMatrix.Identity;
+
+        /// <summary>
         ///     Alineación del texto
         /// </summary>
         public TextAlign Align
@@ -95,6 +103,7 @@ namespace TGC.Core.Text
         public void Render()
         {
             TextSprite.Begin(SpriteFlags.AlphaBlend);
+            TextSprite.Transform = Transform.ToMatrix();
             D3dFont.DrawText(TextSprite, Text, rectangle, Format, Color);
             TextSprite.End();
         }
@@ -108,6 +117,28 @@ namespace TGC.Core.Text
             if (D3dFont != null && !D3dFont.Disposed)
                 D3dFont.Dispose();
             D3dFont = new Microsoft.DirectX.Direct3D.Font(D3DDevice.Instance.Device, font);
+        }
+
+        /// <summary>
+        ///     Cambia la fuente del texto, con el alto de la letra en pixeles de la pantalla. A diferencia de
+        ///     changeFont(Font), el alto no se multiplica por la escala de Windows (por ejemplo, 150 % o 200 %) cuando la
+        ///     aplicacion es DPI aware.
+        /// </summary>
+        /// <param name="familyName">Nombre de la fuente, por ejemplo "Verdana"</param>
+        /// <param name="pixelHeight">Alto de la letra en pixeles (como una Font de System.Drawing con GraphicsUnit.Pixel)</param>
+        /// <param name="style">Estilo: solo se usan Bold e Italic</param>
+        public void changeFont(string familyName, int pixelHeight, FontStyle style = FontStyle.Regular)
+        {
+            if (D3dFont != null && !D3dFont.Disposed)
+                D3dFont.Dispose();
+
+            var description = new FontDescription();
+            description.FaceName = familyName;
+            //Negativo: alto de la letra, sin el espacio interno de la celda (igual que Font.ToLogFont)
+            description.Height = -pixelHeight;
+            description.Weight = (style & FontStyle.Bold) != 0 ? FontWeight.Bold : FontWeight.Normal;
+            description.IsItalic = (style & FontStyle.Italic) != 0;
+            D3dFont = new Microsoft.DirectX.Direct3D.Font(D3DDevice.Instance.Device, description);
         }
 
         /// <summary>
@@ -145,6 +176,7 @@ namespace TGC.Core.Text
         public void drawText(string text, int x, int y, Color color)
         {
             TextSprite.Begin(SpriteFlags.AlphaBlend);
+            TextSprite.Transform = Transform.ToMatrix();
             D3dFont.DrawText(TextSprite, text, x, y, color);
             TextSprite.End();
         }
